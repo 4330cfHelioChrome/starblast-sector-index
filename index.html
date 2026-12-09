@@ -132,8 +132,12 @@
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const PALETTE = ['#e8eaee', '#6ea8ff', '#f0b35a', '#5fd0a0', '#b79cff', '#ff8aa8', '#8a919d', '#e0c66a'];
-const TXT = '#8a919d', GRID = '#22262d', LINE2 = '#343a44';
+// Colours come from the palette in style.css (:root), so the page and the charts share one source.
+const cssv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const C = { america: cssv('--c-america'), europe: cssv('--c-europe'), asia: cssv('--c-asia'), total: cssv('--c-total'),
+  violet: cssv('--c-violet'), coral: cssv('--c-coral'), slate: cssv('--c-slate') };
+const PALETTE = [C.violet, C.coral, C.slate, C.total];            // regions beyond the three known ones
+const TXT = cssv('--dim'), GRID = cssv('--line'), LINE2 = cssv('--line2'), BG = cssv('--bg'), INK = cssv('--text');
 const MODS = {
   racing: 'Racing', useries: 'U-Series', battleroyale: 'Battle Royale', alienintrusion: 'Alien Intrusion',
   nauticseries: 'Nautic Series', prototypes: 'Prototypes', src: 'SRC', src2: 'SRC', rumble: 'Rumble',
@@ -191,7 +195,7 @@ function syncControls() {
   markActive($('view'), 'v', view);
   markActive($('trRange'), 'd', trDays);
 }
-if (window.Chart) { Chart.defaults.font.family = getComputedStyle(document.body).fontFamily; Chart.defaults.font.size = 12; Chart.defaults.color = '#8a919d'; }
+if (window.Chart) { Chart.defaults.font.family = getComputedStyle(document.body).fontFamily; Chart.defaults.font.size = 12; Chart.defaults.color = TXT; }
 
 /* tabs */
 $('tabs').onclick = e => {
@@ -211,6 +215,7 @@ $('tabs').onkeydown = e => {
 };
 
 /* readout strip */
+const ARROW = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>';
 const isOpen = s => s.open !== false;   // a missing flag counts as open
 function renderStrip() {
   const listed = servers.filter(s => !s.unlisted);
@@ -252,7 +257,7 @@ function render() {
     <td class="c-mode"><span class="tag">${esc(modName(s.mode))}</span>${s.modId ? ` <span class="tag mod">${esc(modName(s.modId))}</span>` : ''}</td>
     <td class="c-players r">${s.players}<span class="meter"><i style="width:${Math.round(s.players / max * 100)}%"></i></span></td>
     <td class="c-age r dim">${Math.floor(s.time / 60)}m</td>
-    <td class="c-join"><a href="${esc(s.link)}" target="_blank" rel="noopener">join →</a></td></tr>`).join('')
+    <td class="c-join"><a class="join" href="${esc(s.link)}" target="_blank" rel="noopener" title="Join" aria-label="Join ${esc(s.name)}">${ARROW}</a></td></tr>`).join('')
     : `<tr><td colspan="6" class="empty c-empty">No sectors match.</td></tr>`;
 }
 $('sortSel').onchange = e => {
@@ -291,6 +296,39 @@ const crosshair = { id: 'crosshair', beforeDatasetsDraw(chart) {
   c.save(); c.strokeStyle = LINE2; c.lineWidth = 1; c.setLineDash([3, 3]);
   c.beginPath(); c.moveTo(x, a.top); c.lineTo(x, a.bottom); c.stroke(); c.restore();
 } };
+// Small marks on the highest and lowest point of a chart's main line (the total for stacked charts):
+// a dot plus a tiny label like "▲ 312 · 12/9 21:40". Configured per chart through options.plugins.extremes.
+const nf = v => (Math.round(v * 10) / 10).toLocaleString(undefined, { maximumFractionDigits: 1 });
+const extremes = { id: 'extremes', afterDatasetsDraw(chart, args, o) {
+  if (!o || !o.enabled) return;
+  const ds = chart.data.datasets, n = Math.max(0, ...ds.map(d => d.data.length));
+  const val = (d, i) => { const p = d.data[i], v = p && typeof p === 'object' ? p.y : p; return v == null ? null : v; };
+  const xOf = i => { const p = ds[0].data[i]; return p && typeof p === 'object' ? p.x : i; };
+  const series = o.stacked
+    ? i => { let s = 0, any = false; ds.forEach((d, k) => { if (!chart.isDatasetVisible(k)) return; const v = val(d, i); if (v != null) { s += v; any = true; } }); return any ? s : null; }
+    : i => val(ds[o.index || 0], i);
+  let hi = null, lo = null;
+  for (let i = 0; i < n; i++) { const v = series(i); if (v == null) continue; if (!hi || v > hi.v) hi = { i, v }; if (!lo || v < lo.v) lo = { i, v }; }
+  if (!hi || !lo || hi.i === lo.i || hi.v === lo.v) return;           // flat or single point: nothing to point out
+  const c = chart.ctx, a = chart.chartArea, font = `600 11px ${Chart.defaults.font.family}`;
+  const mark = (pt, up) => {
+    const x = chart.scales.x.getPixelForValue(xOf(pt.i)), y = chart.scales.y.getPixelForValue(pt.v);
+    const text = `${up ? '▲' : '▼'} ${nf(pt.v)}${o.where ? ' · ' + o.where(pt.i) : ''}`;
+    c.save();
+    c.font = font; c.textBaseline = 'alphabetic';
+    const w = c.measureText(text).width;
+    const tx = Math.max(a.left + 2, Math.min(a.right - w - 2, x - w / 2));
+    let ty = up ? y - 10 : y + 18;
+    if (ty < a.top + 11) ty = y + 18; else if (ty > a.bottom - 3) ty = y - 10;
+    c.lineWidth = 3; c.strokeStyle = BG; c.lineJoin = 'round'; c.strokeText(text, tx, ty);    // halo so the text reads over the fills
+    c.fillStyle = up ? C.total : '#c3c8d0'; c.fillText(text, tx, ty);
+    c.beginPath(); c.arc(x, y, 3.5, 0, Math.PI * 2); c.fillStyle = BG; c.fill();
+    c.lineWidth = 1.5; c.strokeStyle = up ? C.total : C.slate; c.stroke();
+    c.restore();
+  };
+  mark(hi, true); mark(lo, false);
+} };
+
 // Breathing room between the legend (the colour dots and names above a chart) and the plot below it.
 const LEGEND_GAP = 14;
 const legendGap = { id: 'legendGap', afterInit(chart) {
@@ -302,10 +340,11 @@ const legendGap = { id: 'legendGap', afterInit(chart) {
 } };
 function mkChart(id, cfg) {
   if (charts[id]) charts[id].destroy();
-  cfg.plugins = [crosshair, legendGap];
+  cfg.plugins = [crosshair, legendGap, extremes];
   charts[id] = new Chart($(id), cfg);
 }
 const timeTick = v => new Date(v * 1000).toLocaleString([], { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+const shortTime = t => new Date(t * 1000).toLocaleString([], { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).replace(', ', ' ');
 const fmt1 = v => (Math.round(v * 10) / 10).toString();
 const legend = { position: 'top', align: 'start', labels: { color: '#c3c8d0', usePointStyle: true, pointStyle: 'circle', boxWidth: 7, boxHeight: 7, padding: 18,
   // area series use a gradient fill; show the line colour in the legend instead
@@ -370,7 +409,8 @@ function lineOpts(buckets, size, extra = {}) {
         ticks: { color: TXT, padding: 8, callback: extra.tick || tickLabel, maxRotation: 0, autoSkip: false } },
       y: { ...yScale(), stacked: !!extra.stacked } },
     plugins: { legend: extra.stacked ? stackedLegend : legend,
-      tooltip: tooltip(extra.title || (i => timeTick(i[0].parsed.x)), null, extra.footer, extra.stacked) } };
+      tooltip: tooltip(extra.title || (i => timeTick(i[0].parsed.x)), null, extra.footer, extra.stacked),
+      extremes: extra.extremes ? { enabled: true, ...extra.extremes } : { enabled: false } } };
 }
 const lineDs = (label, color, data, area, dash) => ({ label, data, borderColor: color, borderDash: dash || [], borderWidth: dash ? 1.25 : 1.75, pointRadius: 0,
   pointHoverRadius: 4, pointHoverBackgroundColor: color, pointHoverBorderWidth: 0, tension: 0.3,
@@ -385,13 +425,13 @@ const lineDs = (label, color, data, area, dash) => ({ label, data, borderColor: 
 // Top-to-bottom order of the stack, matching the tooltip and the legend. Datasets are drawn bottom-first,
 // so stackOrder() returns the list reversed; any other region goes to the bottom.
 const REGION_TOP_DOWN = ['Asia', 'Europe', 'America'];
-const REGION_COLORS = { America: PALETTE[0], Europe: PALETTE[1], Asia: PALETTE[2] };   // the same colour on every chart
+const REGION_COLORS = { America: C.america, Europe: C.europe, Asia: C.asia };   // the same colour on every chart
 function stackOrder(regions) {
   const known = REGION_TOP_DOWN.filter(r => regions.includes(r));
   const rest = regions.filter(r => !REGION_TOP_DOWN.includes(r)).sort();
   return [...known, ...rest].reverse();
 }
-const regionColor = (r, i) => REGION_COLORS[r] || PALETTE[(3 + i) % 8];
+const regionColor = (r, i) => REGION_COLORS[r] || PALETTE[i % PALETTE.length];
 const stackedLegend = { ...legend, reverse: true };
 const stackedDs = (label, color, data, i) => ({ ...lineDs(label, color, data, false),
   fill: i === 0 ? 'origin' : '-1', backgroundColor: color + '30', borderWidth: 1.5 });
@@ -436,7 +476,7 @@ function renderStats() {
     $('viewNote').textContent += ' (No snapshots with this split yet. They are collected from now on.)';
   } else {
     const buckets = bucketize(usable, size);
-    mkChart('chRegion', { type: 'line', options: lineOpts(buckets, size, { footer: totalFooter, stacked: true }), data: { datasets: regions.map((r, i) =>
+    mkChart('chRegion', { type: 'line', options: lineOpts(buckets, size, { footer: totalFooter, stacked: true, extremes: { stacked: true, where: i => shortTime(buckets[i].t) } }), data: { datasets: regions.map((r, i) =>
       stackedDs(r, regionColor(r, i), buckets.map(b => ({ x: b.t, y: avg(b.list.map(s => regionVal(s, r))) })), i)) } });
 
     const hourly = {};
@@ -451,7 +491,8 @@ function renderStats() {
         scales: { x: { grid: { display: false }, border: { color: GRID }, afterFit: fixX,
             ticks: { color: TXT, padding: 8, maxRotation: 0, autoSkip: false, callback: (v, i) => i % 3 === 0 ? hours[i] : '' } },
           y: { ...yScale(), stacked: true } },
-        plugins: { legend: stackedLegend, tooltip: tooltip(i => `${i[0].label}:00`, null, totalFooter, true) } } });
+        plugins: { legend: stackedLegend, tooltip: tooltip(i => `${i[0].label}:00`, null, totalFooter, true),
+          extremes: { enabled: true, stacked: true, where: i => `${hours[i]}:00` } } } });
   }
 
   // Averages only over snapshots where the key was present (mods rotate in and out).
@@ -468,8 +509,8 @@ function renderStats() {
 
   $('modeTitle').textContent = modName(selMode);
   const mb = bucketize(snaps, size);
-  mkChart('chMode', { type: 'line', options: lineOpts(mb, size), data: { datasets: [
-    lineDs(modName(selMode), PALETTE[1], mb.map(b => ({ x: b.t, y: avg(b.list.map(s => s.m[selMode] ? s.m[selMode][0] : null)) })), true)] } });
+  mkChart('chMode', { type: 'line', options: lineOpts(mb, size, { extremes: { index: 0, where: i => shortTime(mb[i].t) } }), data: { datasets: [
+    lineDs(modName(selMode), C.violet, mb.map(b => ({ x: b.t, y: avg(b.list.map(s => s.m[selMode] ? s.m[selMode][0] : null)) })), true)] } });
 }
 /* long-term */
 async function loadDaily() {
@@ -505,11 +546,11 @@ function renderTrend() {
     tick: long ? (v => new Date(v * 1000).toLocaleDateString([], { year: '2-digit', month: 'short' }))
                : (v => new Date(v * 1000).toLocaleDateString([], { month: 'numeric', day: 'numeric' })) };
   const xs = [{ t: dayX(use[0]) }, { t: dayX(use[use.length - 1]) }];
-  mkChart('chDaily', { type: 'line', options: lineOpts(xs, 86400, opts), data: { datasets: [
-    lineDs('Average', PALETTE[1], use.map(k => ({ x: dayX(k), y: daily[k].t[0] / daily[k].n })), true),
-    lineDs('Peak', PALETTE[2], use.map(k => ({ x: dayX(k), y: daily[k].t[1] })), false, [4, 3])] } });
+  mkChart('chDaily', { type: 'line', options: lineOpts(xs, 86400, { ...opts, extremes: { index: 0, where: i => use[i] } }), data: { datasets: [
+    lineDs('Average', C.total, use.map(k => ({ x: dayX(k), y: daily[k].t[0] / daily[k].n })), true),
+    lineDs('Peak', C.violet, use.map(k => ({ x: dayX(k), y: daily[k].t[1] })), false, [4, 3])] } });
   const regions = stackOrder([...new Set(use.flatMap(k => Object.keys(daily[k].r)))]);
-  mkChart('chDailyRegion', { type: 'line', options: lineOpts(xs, 86400, { ...opts, stacked: true, footer: totalFooter }), data: { datasets: regions.map((r, i) =>
+  mkChart('chDailyRegion', { type: 'line', options: lineOpts(xs, 86400, { ...opts, stacked: true, footer: totalFooter, extremes: { stacked: true, where: i => use[i] } }), data: { datasets: regions.map((r, i) =>
     stackedDs(r, regionColor(r, i), use.map(k => ({ x: dayX(k), y: daily[k].r[r] ? daily[k].r[r][0] / daily[k].n : null })), i)) } });
 
   // Mode / mod popularity. A mode's average only counts the samples it was actually running in.
@@ -536,11 +577,11 @@ function renderTrend() {
     tr.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickRow(); } };
   });
   $('trModeTitle').textContent = modName(trMode);
-  mkChart('chDailyMode', { type: 'line', options: lineOpts(xs, 86400, opts), data: { datasets: [
+  mkChart('chDailyMode', { type: 'line', options: lineOpts(xs, 86400, { ...opts, extremes: { index: 0, where: i => use[i] } }), data: { datasets: [
     // a mod that runs only every few days leaves isolated points, so draw the points as well as the line
-    { ...lineDs(modName(trMode), PALETTE[1], use.map(k => { const e = (daily[k].m || {})[trMode];
+    { ...lineDs(modName(trMode), C.violet, use.map(k => { const e = (daily[k].m || {})[trMode];
         return { x: dayX(k), y: e && e[2] ? e[0] / e[2] : null }; }), true),
-      pointRadius: 2.5, pointBackgroundColor: PALETTE[1], pointBorderWidth: 0 }] } });
+      pointRadius: 2.5, pointBackgroundColor: C.violet, pointBorderWidth: 0 }] } });
 }
 
 /* CSV downloads (all recorded days, not just the selected range) */

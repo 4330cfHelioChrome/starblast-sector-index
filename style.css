@@ -2,6 +2,10 @@
   color-scheme: dark;
   --bg: #0f1114; --panel: #16191e; --line: #22262d; --line2: #343a44;
   --text: #e8eaee; --dim: #8a919d; --accent: #e8eaee; --ok: #3ccf91; --bad: #ff7a70;
+  /* data palette: one place for every chart colour (the charts read these at start-up) */
+  --c-america: #7aa2f7; --c-europe: #5fd0b5; --c-asia: #f7b267;   /* regions */
+  --c-total: #e8eaee; --c-violet: #b392f0;                          /* totals, single series, peak line */
+  --c-coral: #f2777a; --c-slate: #9aa5b1;                           /* any further region, low markers */
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans KR", "Malgun Gothic", sans-serif;
 }
 * { box-sizing: border-box; }
@@ -80,9 +84,9 @@ td.r, th.r { text-align: right; padding-right: 18px; }
 
 /* stats */
 .block { margin: 22px 0 0; }
-.block h2 { margin: 0 0 2px; font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+.block h2 { margin: 0 0 4px; font-size: 17px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .block h2::before { content: "▍"; color: var(--accent); margin-right: 6px; }
-.block p { margin: 0 0 8px; color: var(--dim); font-size: 12px; }
+.block p { margin: 0 0 8px; color: var(--dim); font-size: 13px; }
 .chart { position: relative; height: 284px; margin-top: 6px; }   /* 270px plot + the legend gap */
 #modeRows tr { cursor: pointer; } #modeRows tr.sel td { background: var(--panel); color: var(--accent); }
 
@@ -116,6 +120,11 @@ table.narrow { min-width: 460px; }
 
 /* wide screens: taller charts so they do not turn into thin ribbons */
 @media (min-width: 1500px) { .chart { height: 354px; } }
+
+/* join arrow (a bordered arrow button instead of the word "join") */
+.join { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 26px;
+  border: 1px solid var(--line2); color: var(--dim); }
+.join:hover { color: var(--bg); background: var(--accent); border-color: var(--accent); text-decoration: none; }
 
 /* ---------- phones and small tablets ---------- */
 @media (max-width: 640px) {
@@ -151,7 +160,7 @@ table.narrow { min-width: 460px; }
   #servers .c-name { grid-column: 1; grid-row: 1; font-size: 16px; font-weight: 600; }
   #servers .c-players { grid-column: 2; grid-row: 1; text-align: right; font-size: 16px; }
   #servers .c-join { grid-column: 3; grid-row: 1; }
-  #servers .c-join a { display: inline-block; padding: 6px 2px; }
+  #servers .c-join .join { width: 44px; height: 34px; }
   #servers .c-mode { grid-column: 1 / -1; grid-row: 2; margin: 2px 0 0; line-height: 1.4; }
   #servers .c-region { grid-column: 1; grid-row: 3; font-size: 13px; }
   #servers .c-age { grid-column: 2 / -1; grid-row: 3; text-align: right; font-size: 13px; }
@@ -168,6 +177,7 @@ table.narrow { min-width: 460px; }
   /* charts */
   .chart { height: 254px; }
   .block { margin-top: 26px; }
+  .block h2 { font-size: 15px; }
 
   .hide-sm { display: none; }
   select#sortSel { flex: 0 0 auto; max-width: 48%; }
