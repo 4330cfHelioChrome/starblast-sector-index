@@ -1,11 +1,56 @@
-// Build the static site: fetch server list -> dist/data.json, copy index.html.
+// Build the static site: fetch server list -> dist/data.json,
+// append a snapshot to dist/history.json (carried over from the live site), copy index.html.
 const fs = require('fs');
-const { loadServers } = require('./serverload');
+const { loadZones, flatten } = require('./serverload');
+
+const REPO = process.env.GITHUB_REPOSITORY || '4330cfHelioChrome/starblast-serverload';
+const [owner, repo] = REPO.split('/');
+const SITE = `https://${owner.toLowerCase()}.github.io/${repo}/`;
+const KEEP_SECONDS = 14 * 24 * 3600;
+const MIN_GAP = 120; // seconds between snapshots
+
+// Previous history from the deployed site. 404 = first run; anything else aborts
+// the build so a transient error can never wipe the history.
+async function loadHistory() {
+  const res = await fetch(`${SITE}history.json?_=${Date.now()}`);
+  if (res.status === 404) return [];
+  if (!res.ok) throw new Error(`history.json HTTP ${res.status}`);
+  const data = await res.json();
+  return Array.isArray(data.snaps) ? data.snaps : [];
+}
+
+function makeSnapshot(zones, servers, now) {
+  const snap = { t: now, r: {}, m: {} };
+  for (const z of zones) {
+    const own = servers.filter(s => s.location === z.location && !s.unlisted);
+    snap.r[z.location] = [own.reduce((a, s) => a + s.players, 0), own.length];
+  }
+  for (const s of servers) {
+    if (s.unlisted) continue; // custom games skew statistics
+    const key = s.mode === 'modding' && s.modId ? s.modId : s.mode;
+    const cur = snap.m[key] || [0, 0];
+    snap.m[key] = [cur[0] + s.players, cur[1] + 1];
+  }
+  return snap;
+}
 
 (async () => {
-  const servers = await loadServers();
+  const zones = await loadZones();
+  const servers = flatten(zones);
+  const now = Math.floor(Date.now() / 1000);
+
+  let snaps = await loadHistory();
+  snaps = snaps.filter(x => x.t >= now - KEEP_SECONDS);
+  const last = snaps[snaps.length - 1];
+  if (!last || now - last.t >= MIN_GAP) snaps.push(makeSnapshot(zones, servers, now));
+
   fs.mkdirSync('dist', { recursive: true });
-  fs.writeFileSync('dist/data.json', JSON.stringify({ updated: new Date().toISOString(), servers }));
+  fs.writeFileSync('dist/data.json', JSON.stringify({
+    updated: new Date().toISOString(),
+    zones: zones.map(z => ({ location: z.location, address: z.address })),
+    servers,
+  }));
+  fs.writeFileSync('dist/history.json', JSON.stringify({ v: 1, snaps }));
   fs.copyFileSync('index.html', 'dist/index.html');
-  console.log(`Wrote ${servers.length} sectors`);
+  console.log(`Wrote ${servers.length} sectors, ${snaps.length} snapshots`);
 })().catch(err => { console.error('Build failed:', err.message); process.exit(1); });

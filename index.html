@@ -7,29 +7,94 @@
 <style>
   body { font-family: system-ui, sans-serif; background: #111; color: #eee; margin: 0; padding: 16px; }
   h1 { font-size: 1.3rem; margin: 0 0 8px; }
-  #meta { color: #999; font-size: .85rem; margin-bottom: 12px; }
-  select { background: #222; color: #eee; border: 1px solid #444; padding: 4px; }
-  table { border-collapse: collapse; width: 100%; margin-top: 12px; }
+  h2 { font-size: 1.05rem; margin: 20px 0 6px; }
+  #meta, .note { color: #999; font-size: .85rem; margin-bottom: 12px; }
+  select, button { background: #222; color: #eee; border: 1px solid #444; padding: 4px 8px; border-radius: 4px; }
+  button { cursor: pointer; }
+  nav { display: flex; gap: 8px; margin: 8px 0 12px; }
+  nav button.active { background: #357; border-color: #6cf; }
+  table { border-collapse: collapse; width: 100%; margin-top: 8px; }
   th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #333; }
-  th { cursor: pointer; user-select: none; }
+  th[data-k] { cursor: pointer; user-select: none; }
   a { color: #6cf; }
+  .tab { display: none; }
+  .tab.active { display: block; }
+  .chart { position: relative; height: 280px; max-width: 1000px; }
 </style>
 </head>
 <body>
 <h1>Starblast Servers</h1>
 <div id="meta">Loading...</div>
-<label>Region: <select id="loc"><option value="">All</option></select></label>
-<table>
-  <thead><tr>
-    <th data-k="location">Region</th><th data-k="name">Name</th><th data-k="mode">Mode</th>
-    <th data-k="players">Players</th><th data-k="time">Age</th><th>Join</th>
-  </tr></thead>
-  <tbody id="rows"></tbody>
-</table>
-<script>
-let servers = [], key = 'players', dir = -1;
-const $ = id => document.getElementById(id);
+<nav>
+  <button data-tab="servers" class="active">Servers</button>
+  <button data-tab="stats">Stats</button>
+  <button data-tab="ping">Ping</button>
+</nav>
 
+<section id="servers" class="tab active">
+  <label>Region: <select id="loc"><option value="">All</option></select></label>
+  <table>
+    <thead><tr>
+      <th data-k="location">Region</th><th data-k="name">Name</th><th data-k="mode">Mode</th>
+      <th data-k="players">Players</th><th data-k="time">Age</th><th>Join</th>
+    </tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+</section>
+
+<section id="stats" class="tab">
+  <label>Range:
+    <select id="range">
+      <option value="86400">24 hours</option>
+      <option value="259200">3 days</option>
+      <option value="604800">7 days</option>
+      <option value="1209600">14 days</option>
+    </select>
+  </label>
+  <div class="note" id="histMeta"></div>
+
+  <h2>Players by region</h2>
+  <div class="chart"><canvas id="chRegion"></canvas></div>
+
+  <h2>Average players by hour of day (your local time)</h2>
+  <div class="chart"><canvas id="chHour"></canvas></div>
+
+  <h2>Mode / mod popularity</h2>
+  <div class="note">Unlisted custom games are excluded. Click a row to chart it.</div>
+  <table>
+    <thead><tr><th>Mode / mod_id</th><th>Avg players</th><th>Peak players</th><th>Avg sectors</th></tr></thead>
+    <tbody id="modeRows"></tbody>
+  </table>
+  <h2 id="modeTitle">Players over time</h2>
+  <div class="chart"><canvas id="chMode"></canvas></div>
+</section>
+
+<section id="ping" class="tab">
+  <p class="note">Measures how long it takes your browser to open a connection to each game server.
+  Values include TLS setup, so compare regions with each other; they are not exact pings.
+  Starts only when you press the button.</p>
+  <button id="pingBtn">Measure</button>
+  <table>
+    <thead><tr><th>Region</th><th>Address</th><th>Best (ms)</th></tr></thead>
+    <tbody id="pingRows"></tbody>
+  </table>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const COLORS = ['#6cf', '#fc6', '#9d6', '#f88', '#c9f', '#8dd', '#fa8', '#ccc'];
+let servers = [], zones = [], key = 'players', dir = -1;
+let history = [], charts = {}, selMode = null;
+
+/* ---------- tabs ---------- */
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('active', x === b));
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.id === b.dataset.tab));
+  if (b.dataset.tab === 'stats') renderStats();
+});
+
+/* ---------- servers tab ---------- */
 function render() {
   const loc = $('loc').value;
   const list = servers.filter(s => !loc || s.location === loc)
@@ -39,12 +104,16 @@ function render() {
     <td>${s.players}</td><td>${Math.floor(s.time / 60)}m</td>
     <td><a href="${s.link}" target="_blank" rel="noopener">Join</a></td></tr>`).join('');
 }
+$('loc').onchange = render;
+document.querySelectorAll('th[data-k]').forEach(th => th.onclick = () => {
+  const k = th.dataset.k; dir = k === key ? -dir : 1; key = k; render();
+});
 
 async function load() {
   try {
     const res = await fetch('data.json?_=' + Date.now());
     const data = await res.json();
-    servers = data.servers;
+    servers = data.servers; zones = data.zones || [];
     const cur = $('loc').value;
     $('loc').innerHTML = '<option value="">All</option>' +
       [...new Set(servers.map(s => s.location))].map(l => `<option>${l}</option>`).join('');
@@ -54,11 +123,119 @@ async function load() {
   } catch (e) { $('meta').textContent = 'Failed to load data.json'; }
 }
 
-$('loc').onchange = render;
-document.querySelectorAll('th[data-k]').forEach(th => th.onclick = () => {
-  const k = th.dataset.k; dir = k === key ? -dir : 1; key = k; render();
-});
-load(); setInterval(load, 60000);
+async function loadHistory() {
+  try {
+    const res = await fetch('history.json?_=' + Date.now());
+    history = (await res.json()).snaps || [];
+  } catch (e) { history = []; }
+}
+
+/* ---------- stats tab ---------- */
+function mkChart(id, cfg) {
+  if (charts[id]) charts[id].destroy();
+  charts[id] = new Chart($(id), cfg);
+}
+const timeTick = v => new Date(v * 1000).toLocaleString([], { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+const lineOpts = {
+  responsive: true, maintainAspectRatio: false, animation: false, parsing: false,
+  interaction: { mode: 'nearest', axis: 'x', intersect: false },
+  scales: {
+    x: { type: 'linear', ticks: { callback: timeTick, maxTicksLimit: 6, color: '#999' }, grid: { color: '#222' } },
+    y: { beginAtZero: true, ticks: { color: '#999' }, grid: { color: '#222' } },
+  },
+  plugins: { legend: { labels: { color: '#ccc' } }, tooltip: { callbacks: { title: i => timeTick(i[0].parsed.x) } } },
+};
+
+function renderStats() {
+  const range = +$('range').value;
+  const now = Math.floor(Date.now() / 1000);
+  const snaps = history.filter(s => s.t >= now - range);
+  $('histMeta').textContent = snaps.length
+    ? `${snaps.length} snapshots, ${timeTick(snaps[0].t)} – ${timeTick(snaps[snaps.length - 1].t)}`
+    : 'No history yet. Snapshots are collected on each site rebuild.';
+  if (!snaps.length) return;
+
+  // Players by region over time
+  const regions = [...new Set(snaps.flatMap(s => Object.keys(s.r)))];
+  mkChart('chRegion', { type: 'line', data: { datasets: regions.map((r, i) => ({
+    label: r, borderColor: COLORS[i % 8], backgroundColor: COLORS[i % 8], borderWidth: 1.5, pointRadius: 0,
+    data: snaps.filter(s => s.r[r]).map(s => ({ x: s.t, y: s.r[r][0] })),
+  })) }, options: lineOpts });
+
+  // Average by local hour of day
+  const hourly = {};
+  regions.forEach(r => hourly[r] = Array.from({ length: 24 }, () => [0, 0]));
+  snaps.forEach(s => {
+    const h = new Date(s.t * 1000).getHours();
+    for (const r of regions) if (s.r[r]) { hourly[r][h][0] += s.r[r][0]; hourly[r][h][1]++; }
+  });
+  mkChart('chHour', { type: 'bar', data: {
+    labels: Array.from({ length: 24 }, (_, h) => h + ':00'),
+    datasets: regions.map((r, i) => ({ label: r, backgroundColor: COLORS[i % 8],
+      data: hourly[r].map(([sum, n]) => n ? +(sum / n).toFixed(1) : 0) })),
+  }, options: { responsive: true, maintainAspectRatio: false, animation: false,
+    scales: { x: { ticks: { color: '#999' }, grid: { color: '#222' } },
+              y: { beginAtZero: true, ticks: { color: '#999' }, grid: { color: '#222' } } },
+    plugins: { legend: { labels: { color: '#ccc' } } } } });
+
+  // Mode / mod popularity
+  const agg = {};
+  snaps.forEach(s => {
+    for (const k of Object.keys(s.m)) {
+      const a = agg[k] || (agg[k] = { sum: 0, sec: 0, peak: 0, n: 0 });
+      a.sum += s.m[k][0]; a.sec += s.m[k][1]; a.peak = Math.max(a.peak, s.m[k][0]); a.n++;
+    }
+  });
+  const rows = Object.entries(agg).map(([k, a]) => ({ k, avg: a.sum / snaps.length, peak: a.peak, sec: a.sec / snaps.length }))
+    .sort((a, b) => b.avg - a.avg);
+  $('modeRows').innerHTML = rows.map(r => `<tr data-k="${r.k}" style="cursor:pointer">
+    <td>${r.k}</td><td>${r.avg.toFixed(1)}</td><td>${r.peak}</td><td>${r.sec.toFixed(1)}</td></tr>`).join('');
+  $('modeRows').querySelectorAll('tr').forEach(tr => tr.onclick = () => { selMode = tr.dataset.k; renderModeChart(snaps); });
+  if (!selMode || !agg[selMode]) selMode = rows[0] && rows[0].k;
+  renderModeChart(snaps);
+}
+
+function renderModeChart(snaps) {
+  if (!selMode) return;
+  $('modeTitle').textContent = `Players over time: ${selMode}`;
+  mkChart('chMode', { type: 'line', data: { datasets: [{
+    label: selMode, borderColor: '#6cf', backgroundColor: '#6cf', borderWidth: 1.5, pointRadius: 0,
+    data: snaps.map(s => ({ x: s.t, y: s.m[selMode] ? s.m[selMode][0] : 0 })),
+  }] }, options: lineOpts });
+}
+$('range').onchange = renderStats;
+
+/* ---------- ping tab ---------- */
+function toWss(addr) {
+  const [ip, port] = addr.split(':');
+  return `wss://${ip.replace(/\./g, '-')}.starblast.io:${port}/`;
+}
+function probe(url, timeout = 4000) {
+  return new Promise(resolve => {
+    const t0 = performance.now(); let ws, done = false;
+    const finish = v => { if (done) return; done = true; clearTimeout(to); try { ws.close(); } catch (e) {} resolve(v); };
+    const to = setTimeout(() => finish(null), timeout);
+    try { ws = new WebSocket(url); } catch (e) { return finish(null); }
+    // open, error and close all mean the server answered the handshake
+    ws.onopen = ws.onerror = ws.onclose = () => finish(performance.now() - t0);
+  });
+}
+$('pingBtn').onclick = async () => {
+  const btn = $('pingBtn'); btn.disabled = true;
+  const targets = zones.filter(z => z.address);
+  $('pingRows').innerHTML = targets.map(z =>
+    `<tr><td>${z.location}</td><td>${z.address}</td><td id="p-${z.location}">…</td></tr>`).join('');
+  for (const z of targets) {
+    const url = toWss(z.address);
+    await probe(url); // warm-up (DNS + TLS cache)
+    const times = [];
+    for (let i = 0; i < 3; i++) { const t = await probe(url); if (t != null) times.push(t); }
+    $('p-' + z.location).textContent = times.length ? Math.round(Math.min(...times)) : 'no response';
+  }
+  btn.disabled = false;
+};
+
+load(); loadHistory(); setInterval(load, 60000);
 </script>
 </body>
 </html>

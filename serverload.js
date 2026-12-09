@@ -1,11 +1,13 @@
 // Fetch Starblast server list from the public status endpoint (Node 18+).
 const URL = 'https://starblast.io/simstatus.json';
 
-async function loadServers() {
+async function loadZones() {
   const res = await fetch(URL);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const data = await res.json();
+  return res.json();
+}
 
+function flatten(data) {
   // Flatten: [{location, systems: [...]}, ...] -> one array of sectors
   return data.flatMap(zone =>
     zone.systems.map(s => ({
@@ -15,12 +17,17 @@ async function loadServers() {
       mode: s.mode,
       players: s.players,
       open: s.open,
+      unlisted: !!s.unlisted,
       time: s.time, // seconds since sector started
       criminality: s.criminal_activity,
       modId: s.mod_id,
       link: `https://starblast.io/#${s.id}`,
     }))
   );
+}
+
+async function loadServers() {
+  return flatten(await loadZones());
 }
 
 if (require.main === module) {
@@ -35,4 +42,4 @@ if (require.main === module) {
     .catch(err => console.error('Failed:', err.message));
 }
 
-module.exports = { loadServers };
+module.exports = { loadServers, loadZones, flatten };
