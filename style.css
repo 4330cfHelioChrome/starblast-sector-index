@@ -21,7 +21,8 @@ html { background: var(--bg);
 body { margin: 0; color: var(--text); font: 15px/1.5 var(--sans); font-variant-numeric: tabular-nums; }
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
-.wrap { max-width: 1040px; margin: 0 auto; padding: 20px 16px 56px; }
+/* desktop: use the whole window (side padding grows a little with the screen); phones keep their own rules below */
+.wrap { max-width: none; margin: 0 auto; padding: 20px clamp(16px, 2.5vw, 48px) 56px; }
 
 /* masthead */
 .mast { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
@@ -112,6 +113,9 @@ button, a, tr { -webkit-tap-highlight-color: transparent; }
 select { background: var(--panel); border: 1px solid var(--line2); color: var(--text); font: inherit; padding: 4px 8px; border-radius: 0; }
 table.narrow { min-width: 460px; }
 .c-name { overflow-wrap: anywhere; }
+
+/* wide screens: taller charts so they do not turn into thin ribbons */
+@media (min-width: 1500px) { .chart { height: 340px; } }
 
 /* ---------- phones and small tablets ---------- */
 @media (max-width: 640px) {
