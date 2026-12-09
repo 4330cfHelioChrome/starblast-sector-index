@@ -53,9 +53,10 @@ a:hover { text-decoration: underline; }
 /* masthead */
 .mast { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
   border-bottom: 1px solid var(--line2); padding-bottom: 10px; }
-.mast h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+.mast h1 { margin: 0; font-size: 24px; line-height: 1.15; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
   display: flex; align-items: center; gap: 10px; }
-.logo { width: 28px; height: 28px; flex: none; }
+/* the logo scales with the title: about two cap-heights tall */
+.logo { width: 44px; height: 44px; flex: none; }
 .mast h1 span { color: var(--accent); }
 .sync { color: var(--dim); font-size: 12px; }
 .sync.off { color: var(--bad); }
@@ -159,7 +160,9 @@ table.narrow { min-width: 460px; }
 /* ---------- phones and small tablets ---------- */
 @media (max-width: 640px) {
   .wrap { padding: 16px 14px 40px; }
-  .mast { gap: 2px 12px; }
+  .mast { gap: 4px 12px; }
+  .mast h1 { font-size: 18px; gap: 10px; }
+  .logo { width: 34px; height: 34px; }
 
   /* numbers: an even 3-column grid instead of a ragged wrap */
   .strip { display: grid; grid-template-columns: repeat(3, 1fr); }
@@ -219,6 +222,8 @@ table.narrow { min-width: 460px; }
 }
 
 @media (max-width: 380px) {
+  .mast h1 { font-size: 15px; letter-spacing: .1em; }
+  .logo { width: 30px; height: 30px; }
   .strip .v { font-size: 20px; }
   .tabs button { font-size: 10.5px; letter-spacing: .03em; }
 }
