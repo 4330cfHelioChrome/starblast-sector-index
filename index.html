@@ -133,12 +133,6 @@
         <thead><tr><th>Mode / mod</th><th class="r">Avg players</th><th class="r">Peak</th><th class="r">Avg sectors</th><th class="r">Active</th></tr></thead>
         <tbody id="modeRows"></tbody>
       </table></div></div>
-    <div class="block"><h2>Mod rotation</h2>
-      <p>Which modding mod was running, derived from snapshots. Durations are approximate (snapshot spacing).</p>
-      <div class="scroll"><table style="min-width:520px">
-        <thead><tr><th>Started</th><th class="r">Duration</th><th>Mod</th><th class="r">Avg players</th></tr></thead>
-        <tbody id="rotRows"></tbody>
-      </table></div></div>
     <div class="block"><h2 id="modeTitle">Selected mode</h2><p>Players over time. Gaps mean it was not running.</p>
       <div class="chart"><canvas id="chMode"></canvas></div></div>
   </section>
@@ -302,34 +296,11 @@ function renderStats() {
   if (!selMode || !agg[selMode]) selMode = rows[0] && rows[0].k;
   $('modeRows').innerHTML = rows.map(r => `<tr data-k="${esc(r.k)}" class="${r.k === selMode ? 'sel' : ''}">
     <td>${esc(modName(r.k))}</td><td class="r">${r.avg.toFixed(1)}</td><td class="r">${r.peak}</td><td class="r">${r.sec.toFixed(1)}</td><td class="r dim">${Math.round(r.active * 100)}%</td></tr>`).join('');
-  renderRotation(snaps);
   $('modeRows').querySelectorAll('tr').forEach(tr => tr.onclick = () => { selMode = tr.dataset.k; renderStats(); });
 
   $('modeTitle').textContent = modName(selMode);
   mkChart('chMode', { type: 'line', options: lineOpts(snaps), data: { datasets: [
     lineDs(modName(selMode), PALETTE[0], snaps.map(s => ({ x: s.t, y: s.m[selMode] ? s.m[selMode][0] : null })))] } });
-}
-const BASE_MODES = new Set(['team', 'survival', 'deathmatch', 'invasion']);
-function renderRotation(snaps) {
-  // modding keys = everything that is not a base mode ('modding' alone = no mod_id)
-  const segs = [];
-  snaps.forEach((s, i) => {
-    const mods = Object.keys(s.m).filter(k => !BASE_MODES.has(k)).sort();
-    const sig = mods.join(',');
-    const players = mods.reduce((a, k) => a + s.m[k][0], 0);
-    const last = segs[segs.length - 1];
-    if (last && last.sig === sig) { last.end = s.t; last.sum += players; last.n++; }
-    else segs.push({ sig, mods, start: s.t, end: s.t, sum: players, n: 1, cut: i === 0 });
-  });
-  segs.forEach((g, i) => { g.end = i + 1 < segs.length ? segs[i + 1].start : g.end; g.ongoing = i === segs.length - 1; });
-  const fmt = sec => { const m = Math.round(sec / 60), h = Math.floor(m / 60); return h ? `${h}h ${String(m % 60).padStart(2, '0')}m` : `${m}m`; };
-  const rows = segs.filter(g => g.sig).reverse().slice(0, 40);
-  $('rotRows').innerHTML = rows.length ? rows.map(g => `<tr>
-    <td>${g.cut ? '≤ ' : ''}${timeTick(g.start)}</td>
-    <td class="r dim">${g.cut ? '≥ ' : ''}${fmt(g.end - g.start)}${g.ongoing ? ' (now)' : ''}</td>
-    <td>${g.mods.map(m => `<span class="tag mod">${esc(modName(m))}</span>`).join(' ')}</td>
-    <td class="r">${(g.sum / g.n).toFixed(1)}</td></tr>`).join('')
-    : `<tr><td colspan="4" class="empty">No modding sectors in this range.</td></tr>`;
 }
 $('view').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
