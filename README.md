@@ -1,1 +1,94 @@
-# starblast-serverload
+# Starblast Sector Index
+
+An unofficial, live index of [Starblast.io](https://starblast.io) sectors, with player history.
+Static site on GitHub Pages, rebuilt automatically every 10 minutes. No server to run.
+
+**Live site:** https://4330cfheliochrome.github.io/starblast-serverload/
+
+## Features
+
+- **Sectors** – every listed sector by region, with mode, mod name, players, age and a join link.
+  Filter by region, search by name / mode / mod, sort by any column.
+- **History** – kept for 14 days:
+  - players per region over time and average players by hour of day, with a switch for
+    *Base modes* / *Modding* / *All*. Modding mods rotate, so base modes are the default view
+    to keep the trend clean;
+  - mode and mod popularity (average and peak players, average sectors), counted only
+    while that mode or mod was actually running.
+- **Ping** – on demand, measures how long your browser takes to open a connection to each
+  region's game server. Good for comparing regions, not an exact ping.
+
+## How it works
+
+GitHub Pages only serves static files, and a browser cannot call `starblast.io/simstatus.json`
+directly (cross-origin). So a GitHub Actions workflow does the fetching:
+
+1. `.github/workflows/pages.yml` runs on every push to `main`, every 10 minutes, and on demand.
+2. `build.js` downloads `simstatus.json` and writes `dist/data.json` (current sectors).
+3. It downloads the previous `history.json` from the live site, appends one snapshot and keeps the
+   last 14 days. History therefore lives in the deployed site itself, with no database and no extra
+   commits. If the previous history cannot be fetched (anything except a 404), the build fails
+   and the old site stays up, so history is never wiped by a transient error.
+4. `dist/` (`index.html`, `style.css`, `data.json`, `history.json`) is deployed to Pages.
+
+The page itself only reads `data.json` and `history.json` from its own origin.
+
+## Files
+
+| File | Purpose |
+| --- | --- |
+| `index.html` | Page markup and script |
+| `style.css` | Styles |
+| `build.js` | Builds `dist/` (data, history, static files) |
+| `serverload.js` | Fetches and flattens the sector list. Also a small CLI: `node serverload.js` |
+| `.github/workflows/pages.yml` | Build and deploy workflow |
+
+## Run locally
+
+Needs Node 18+.
+
+```bash
+node serverload.js          # print the current sector list in the terminal
+node build.js               # build dist/ (needs network access to starblast.io and the live site)
+cd dist && python3 -m http.server 8000
+```
+
+`build.js` reads the live site's `history.json` from `https://<owner>.github.io/<repo>/`,
+derived from `GITHUB_REPOSITORY` (default `4330cfHelioChrome/starblast-serverload`).
+When working on a fork, set `GITHUB_REPOSITORY=owner/repo`.
+
+## Deploy your own copy
+
+1. Fork or copy this repository.
+2. **Settings → Pages → Source: GitHub Actions** (not "Deploy from a branch").
+3. Run the **Deploy to GitHub Pages** workflow once from the Actions tab.
+
+If a deploy fails, start a new run with *Run workflow*. Do not re-run the failed run: it uploads a
+second `github-pages` artifact and fails again.
+
+## Customizing
+
+- **Mod names** – the `MODS` table near the top of the script in `index.html` maps `mod_id` to a
+  display name. Unknown ids are shown as-is, so a new mod appears right away and only needs a name added.
+- **History length / spacing** – `KEEP_SECONDS` and `MIN_GAP` in `build.js`.
+- **Schedule** – the `cron` line in the workflow.
+
+## Limits
+
+- Scheduled workflows are best-effort. GitHub may delay or skip runs under load, so snapshots are
+  not perfectly evenly spaced.
+- GitHub disables scheduled workflows after 60 days without repository activity. If the site stops
+  updating, re-enable the workflow in the Actions tab (any push also resets the timer).
+- Only data from `simstatus.json` is available: player counts, mode, mod id, sector age and
+  criminal activity. Player names, team scores and ECP counts need a live connection to the game
+  servers and are not included.
+- History starts when the site was first deployed. The *Base modes* and *Modding* views only use
+  snapshots recorded after that split was added.
+
+## Disclaimer
+
+Not affiliated with or endorsed by Starblast.io. Data comes from its public status endpoint.
+
+## License
+
+[MIT](LICENSE)

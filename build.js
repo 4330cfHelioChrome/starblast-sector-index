@@ -1,5 +1,5 @@
 // Build the static site: fetch server list -> dist/data.json,
-// append a snapshot to dist/history.json (carried over from the live site), copy index.html.
+// append a snapshot to dist/history.json (carried over from the live site), copy index.html + style.css.
 const fs = require('fs');
 const { loadZones, flatten } = require('./serverload');
 
@@ -55,6 +55,9 @@ function makeSnapshot(zones, servers, now) {
     servers,
   }));
   fs.writeFileSync('dist/history.json', JSON.stringify({ v: 1, snaps }));
-  fs.copyFileSync('index.html', 'dist/index.html');
+  // Version the stylesheet URL so browsers never keep an old copy after a deploy.
+  const html = fs.readFileSync('index.html', 'utf8').replace('href="style.css"', `href="style.css?v=${now}"`);
+  fs.writeFileSync('dist/index.html', html);
+  fs.copyFileSync('style.css', 'dist/style.css');
   console.log(`Wrote ${servers.length} sectors, ${snaps.length} snapshots`);
 })().catch(err => { console.error('Build failed:', err.message); process.exit(1); });
