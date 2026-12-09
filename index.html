@@ -122,6 +122,8 @@
       <tbody id="pingRows"><tr><td colspan="3" class="empty">Not measured yet.</td></tr></tbody></table></div>
   </section>
 
+  <div id="live" class="sr-only" role="status" aria-live="polite"></div>
+
   <footer>
     <span>Unofficial Starblast.io tool · Made by <a href="https://github.com/4330cfHelioChrome" target="_blank" rel="noopener">4330cfHelioChrome</a></span>
     <a class="gh" href="https://github.com/4330cfHelioChrome/starblast-sector-index" target="_blank" rel="noopener" aria-label="GitHub repository" title="GitHub repository">
@@ -217,6 +219,9 @@ $('tabs').onkeydown = e => {
 };
 
 /* readout strip */
+const ICON = d => `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const COPY_ICON = ICON('<rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5V3A1.5 1.5 0 0 0 9 1.5H3.5A1.5 1.5 0 0 0 2 3v5.5A1.5 1.5 0 0 0 3.5 10H4"/>');
+const CHECK_ICON = ICON('<path d="M3.5 8.5l3 3 6-7"/>');
 const ARROW = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>';
 const isOpen = s => s.open !== false;   // a missing flag counts as open
 function renderStrip() {
@@ -267,9 +272,35 @@ function render() {
     <td class="c-mode"><span class="tag">${esc(modName(s.mode))}</span>${s.modId ? ` <span class="tag mod">${esc(modName(s.modId))}</span>` : ''}</td>
     <td class="c-players r">${s.players}<span class="meter"><i style="width:${Math.round(s.players / max * 100)}%"></i></span></td>
     <td class="c-age r dim">${Math.floor(s.time / 60)}m</td>
-    <td class="c-join"><a class="join" href="${esc(s.link)}" target="_blank" rel="noopener" title="Join" aria-label="Join ${esc(s.name)}">${ARROW}</a></td></tr>`).join('')
+    <td class="c-join"><div class="acts">
+      <button type="button" class="copy" data-link="${esc(s.link)}" title="Copy link" aria-label="Copy link to ${esc(s.name)}">${COPY_ICON}</button>
+      <a class="join" href="${esc(s.link)}" target="_blank" rel="noopener" title="Join" aria-label="Join ${esc(s.name)}">${ARROW}</a>
+    </div></td></tr>`).join('')
     : `<tr><td colspan="6" class="empty c-empty">No sectors match.</td></tr>`;
 }
+// Copy a sector's join link. Falls back to a hidden textarea where the Clipboard API is unavailable (e.g. plain http).
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+  try {
+    const t = document.createElement('textarea');
+    t.value = text; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+    document.body.appendChild(t); t.select();
+    const ok = document.execCommand('copy');
+    t.remove();
+    return ok;
+  } catch (e) { return false; }
+}
+$('rows').onclick = async e => {
+  const b = e.target.closest('button.copy');
+  if (!b) return;
+  const ok = await copyText(b.dataset.link);
+  $('live').textContent = ok ? 'Link copied' : 'Could not copy the link';
+  b.classList.toggle('done', ok); b.classList.toggle('failed', !ok);
+  b.innerHTML = ok ? CHECK_ICON : COPY_ICON;
+  b.title = ok ? 'Copied' : 'Could not copy';
+  clearTimeout(b._t);
+  b._t = setTimeout(() => { b.classList.remove('done', 'failed'); b.innerHTML = COPY_ICON; b.title = 'Copy link'; }, 1500);
+};
 $('sortSel').onchange = e => {
   const [k, d] = e.target.value.split(':');
   if (!k) return;

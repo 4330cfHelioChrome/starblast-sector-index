@@ -11,6 +11,7 @@ Static site on GitHub Pages, rebuilt automatically every 10 minutes. No server t
   Filter by region, search by name / mode / mod, sort by any column. Closed sectors (not accepting
   players) are hidden at once, and are not counted in the sector totals at the top; their players
   still count towards the player totals.
+  Each row has a button to copy the sector's join link next to the join arrow.
 - **History** – kept for 14 days. The 24h view plots every snapshot as recorded (whole player counts);
   longer ranges average snapshots into 30-minute to 2-hour points so they read as a trend:
   - players per region over time and average players by hour of day, with a switch for

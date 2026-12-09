@@ -150,7 +150,16 @@ table.narrow { min-width: 460px; }
 #servers .c-name { font-weight: 500; }
 #servers .tag { font-size: 14px; padding: 1px 8px; }
 #servers .meter { width: 72px; height: 5px; }
-#servers .join { width: 40px; height: 30px; }
+#servers .join, #servers .copy { width: 40px; height: 30px; }
+
+/* copy-link button next to the join arrow */
+.acts { display: inline-flex; gap: 6px; align-items: center; }
+.copy { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 26px; padding: 0;
+  background: none; border: 1px solid var(--line2); color: var(--dim); cursor: pointer; font: inherit; }
+.copy:hover { color: var(--text); border-color: var(--dim); }
+.copy.done { color: var(--ok); border-color: var(--ok); }
+.copy.failed { color: var(--bad); border-color: var(--bad); }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
 /* join arrow (a bordered arrow button instead of the word "join") */
 .join { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 26px;
@@ -193,14 +202,14 @@ table.narrow { min-width: 460px; }
   #servers .c-name { grid-column: 1; grid-row: 1; font-size: 18px; font-weight: 600; }
   #servers .c-players { grid-column: 2; grid-row: 1; text-align: right; font-size: 18px; }
   #servers .c-join { grid-column: 3; grid-row: 1; }
-  #servers .c-join .join { width: 44px; height: 34px; }
+  #servers .c-join .join, #servers .c-join .copy { width: 44px; height: 34px; }
   #servers .c-mode { grid-column: 1 / -1; grid-row: 2; margin: 2px 0 0; line-height: 1.4; }
   #servers .c-region { grid-column: 1; grid-row: 3; font-size: 14px; }
   #servers .c-age { grid-column: 2 / -1; grid-row: 3; text-align: right; font-size: 14px; }
   #servers .meter { width: 36px; height: 4px; margin-left: 8px; }
   #servers td { padding-top: 0; padding-bottom: 0; }
   #servers .tag { font-size: 14px; }
-  #servers .c-join .join { height: 36px; }
+  #servers .c-join .join, #servers .c-join .copy { height: 36px; }
   #servers td.c-empty { grid-column: 1 / -1; grid-row: 1; }
 
   /* other tables fit the screen instead of forcing a wide page */
