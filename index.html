@@ -725,7 +725,7 @@ async function fetchRtt(wssUrl, n = 4) {
     clearTimeout(to); times.push(performance.now() - t0);
   }
   const warm = Math.min(...times.slice(1));
-  return warm < times[0] * 0.6 ? warm : null;
+  return { rtt: warm < times[0] * 0.6 ? warm : null, times: times.map(Math.round) };
 }
 function probe(url, timeout = 3000) {
   return new Promise(resolve => {
@@ -739,22 +739,25 @@ function probe(url, timeout = 3000) {
 $('pingBtn').onclick = async () => {
   const btn = $('pingBtn'); btn.disabled = true; btn.textContent = 'Measuring…';
   // a region has several servers with the same ping, so measure one per region
-  const targets = [...new Map(zones.filter(z => z.address).map(z => [z.location, z])).values()].sort((x, y) => x.location.localeCompare(y.location)), results = {};
+  const targets = [...new Map(zones.filter(z => z.address).map(z => [z.location, z])).values()].sort((x, y) => x.location.localeCompare(y.location)), results = {}, how = {};
   const draw = () => {
     const best = Math.min(...Object.values(results).filter(v => v != null), Infinity);
     $('pingRows').innerHTML = targets.map(z => { const v = results[z.location];
       return `<tr><td>${esc(z.location)}</td><td class="dim">${esc(z.address)}</td>
-        <td class="r ms ${v != null && v === best ? 'best' : ''}">${v === undefined ? '<span class="measuring"><i class="spin" aria-hidden="true"></i>Measuring</span>' : v == null ? '<span class="dim">no response</span>' : Math.round(v) + ' ms'}</td></tr>`; }).join('');
+        <td class="r ms ${v != null && v === best ? 'best' : ''}" title="${esc(how[z.location] || '')}">${v === undefined ? '<span class="measuring"><i class="spin" aria-hidden="true"></i>Measuring</span>' : v == null ? '<span class="dim">no response</span>' : Math.round(v) + ' ms' + (how[z.location] && how[z.location].startsWith('estimate') ? ' <span class="dim">est.</span>' : '')}</td></tr>`; }).join('');
   };
   draw();
   await Promise.all(targets.map(async z => {                       // regions in parallel
     const url = toWss(z.address);
-    let rtt = await fetchRtt(url);                                  // one real round trip when the connection is reused
+    const f = await fetchRtt(url);                                  // one real round trip when the connection is reused
+    let rtt = f.rtt, via = `reused connection (requests ms: ${f.times.join(', ')})`;
     if (rtt == null) {                                              // otherwise estimate from the WebSocket handshake
       const times = [];
       for (let i = 0; i < 3; i++) { const t = await probe(url); if (t != null) times.push(t); }
       rtt = times.length ? Math.min(...times) / 3 : null;
+      via = `estimate: handshake ${times.length ? Math.round(Math.min(...times)) : '-'} ms / 3 (requests ms: ${f.times.join(', ')} were not faster after the first)`;
     }
+    how[z.location] = via;
     results[z.location] = rtt;
     draw();
   }));
