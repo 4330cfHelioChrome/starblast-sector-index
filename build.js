@@ -26,6 +26,9 @@ async function loadHistory() {
 // Long-term record: one entry per UTC day, kept forever (a few hundred bytes a day), carried over from
 // the live site just like history.json. Entry = {
 //   n: samples, t: [sum, peak, min] of total players, r: { region: [sum, peak] },
+//   l: [sum, peak, min, samples] of the players inside the listed sectors (what the History tab counts).
+//      t is the server's own total (current_players) and is larger: it also counts players who are not in any
+//      listed sector. l has its own sample count because days recorded before it existed do not have it.
 //   m: { mode or mod id: [sum of players, peak, samples it was running in, sum of sectors] } }.
 // Averages: total = sum / n; a mode or mod = sum / samples it was running in (so rotating mods are
 // not diluted by the hours they were unavailable).
@@ -39,7 +42,7 @@ async function loadDaily() {
 
 // "Concurrent players" = everyone online, custom games included. Uses the per-region total from
 // simstatus.json (current_players) and falls back to summing the sectors if it is missing.
-function addDailySample(days, now, zones, servers, modes) {
+function addDailySample(days, now, zones, servers, modes, listed) {
   const day = new Date(now * 1000).toISOString().slice(0, 10);
   const per = {};
   let total = 0;
@@ -54,6 +57,10 @@ function addDailySample(days, now, zones, servers, modes) {
   for (const [loc, v] of Object.entries(per)) {
     const r = d.r[loc] || (d.r[loc] = [0, 0]);
     r[0] += v; r[1] = Math.max(r[1], v);
+  }
+  if (Number.isFinite(listed)) {
+    const l = d.l || (d.l = [0, 0, listed, 0]);
+    l[0] += listed; l[1] = Math.max(l[1], listed); l[2] = Math.min(l[2], listed); l[3]++;
   }
   d.m = d.m || {};
   for (const [key, [players, sectors]] of Object.entries(modes || {})) {
@@ -149,7 +156,8 @@ async function main() {
   if (!last || now - last.t >= MIN_GAP) {
     const snap = makeSnapshot(zones, servers, now, rotation);
     snaps.push(snap);
-    const total = addDailySample(days, now, zones, servers, snap.m);   // same spacing rule, so rapid rebuilds do not skew the average
+    const inSectors = Object.values(snap.r).reduce((a, [players]) => a + players, 0);   // same figure the History tab shows
+    const total = addDailySample(days, now, zones, servers, snap.m, inSectors);   // same spacing rule, so rapid rebuilds do not skew the average
     const fromField = zones.every(z => Number.isFinite(z.current_players));
     console.log(`Concurrent players: ${total} via ${fromField ? 'current_players' : 'sector sum (current_players missing)'}, ${Object.keys(days).length} day(s) recorded`);
   }
@@ -157,7 +165,7 @@ async function main() {
   fs.mkdirSync('dist', { recursive: true });
   fs.writeFileSync('dist/data.json', JSON.stringify({
     updated: new Date().toISOString(),
-    zones: zones.map(z => ({ location: z.location, address: z.address })),
+    zones: zones.map(z => ({ location: z.location, address: z.address, current_players: Number.isFinite(z.current_players) ? z.current_players : null })),
     rotation: rotation && { current: rotation.current, next: rotation.next, featured: rotation.featured },
     servers,
   }));

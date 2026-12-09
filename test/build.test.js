@@ -37,17 +37,28 @@ test('without a known rotation every listed modding sector counts', () => {
 test('daily sample: totals, regions (with fallback to the sector sum) and per mode/mod', () => {
   const days = {};
   const m1 = makeSnapshot(zones, servers, 100, ctfNow).m;
-  addDailySample(days, 1_000_000, zones, servers, m1);
+  addDailySample(days, 1_000_000, zones, servers, m1, 50);
   const day = Object.keys(days)[0];
   assert.deepEqual(days[day].t, [104, 104, 104]);                  // 100 (current_players) + 4 (Europe sector sum)
   assert.deepEqual(days[day].r.Europe, [4, 4]);
   assert.deepEqual(days[day].m.ctf, [20, 20, 1, 1]);
   // a second sample the same day, with ctf absent
-  addDailySample(days, 1_000_100, [{ location: 'America', current_players: 60 }], [], { team: [10, 1] });
+  addDailySample(days, 1_000_100, [{ location: 'America', current_players: 60 }], [], { team: [10, 1] }, 40);
   assert.equal(days[day].n, 2);
   assert.deepEqual(days[day].t, [164, 104, 60]);
   assert.deepEqual(days[day].m.ctf, [20, 20, 1, 1]);                // untouched: not running in sample 2
   assert.deepEqual(days[day].m.team, [40, 30, 2, 2]);
+  // players inside listed sectors are kept separately (and are smaller than the server total)
+  assert.deepEqual(days[day].l, [90, 50, 40, 2]);
+});
+
+test('daily sample without a listed-sector figure leaves l alone (days recorded before it existed)', () => {
+  const days = {};
+  addDailySample(days, 1_000_000, zones, servers, {});
+  assert.equal(Object.values(days)[0].l, undefined);
+  addDailySample(days, 1_000_100, zones, servers, {}, 70);
+  assert.deepEqual(Object.values(days)[0].l, [70, 70, 70, 1]);
+  assert.equal(Object.values(days)[0].n, 2);                        // n still counts every sample
 });
 
 test('daily samples on different UTC days go to different entries', () => {

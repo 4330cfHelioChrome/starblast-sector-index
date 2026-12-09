@@ -19,7 +19,7 @@ Static site on GitHub Pages, rebuilt automatically every 10 minutes. No server t
   - mode and mod popularity (average and peak players, average sectors), counted only
     while that mode or mod was actually running.
 - **Long-term** – a daily record kept indefinitely: average, peak and lowest number of players online
-  (custom games included), with ranges of 30 days, 90 days, 1 year or all time, plus a per-region view.
+  (the server's own total) next to the average inside the listed sectors, with ranges of 30 days, 90 days, 1 year or all time, plus a per-region view.
   A mode / mod popularity table (average and peak players while it was running, average sectors, days seen)
   with a chart for the selected row, and CSV downloads of the whole record (daily totals, and modes).
   Data starts on the day the site first ran; nothing before that can be recovered.
@@ -135,6 +135,11 @@ second `github-pages` artifact and fails again.
   `keepalive` job (see below) works against this, but it is not an official guarantee. If the site ever
   stops updating, re-enable the workflow in the Actions tab; any push also resets the timer.
 - The rotation schedule is computed, not announced. If the official schedule changes in a way this logic does not follow, statistics can be off until it is updated.
+- **Two player counts.** The server reports its own total per region (`current_players`). That is larger than the
+  sum over the listed sectors (the real build logged 386 against 250), because it also counts players who are not
+  in any listed sector. The top of the page and the Long-term tab show both ("386 online · 250 in sectors"); the
+  History tab counts players inside listed sectors only. The listed-sector daily figure has been recorded since
+  it was added, so older days only have the server total.
 - Only data from `simstatus.json` is available: player counts, mode, mod id, sector age and
   criminal activity. Player names, team scores and ECP counts need a live connection to the game
   servers and are not included.
