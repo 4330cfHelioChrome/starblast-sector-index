@@ -23,6 +23,38 @@ async function loadHistory() {
 
 // Only one modding mod is officially running at a time, but small leftover sectors of other mods can
 // still show up. When the current mod is known, those strays are left out of every statistic.
+// Long-term record: one entry per UTC day, kept forever (about 100 bytes a day), carried over from the
+// live site just like history.json. Entry = { n: samples, t: [sum, peak, min] of total players,
+// r: { region: [sum, peak] } }. The average is sum / n.
+async function loadDaily() {
+  const res = await fetch(`${SITE}daily.json?_=${Date.now()}`);
+  if (res.status === 404) return {};
+  if (!res.ok) throw new Error(`daily.json HTTP ${res.status}`);
+  const data = await res.json();
+  return data && typeof data.days === 'object' && data.days ? data.days : {};
+}
+
+// "Concurrent players" = everyone online, custom games included. Uses the per-region total from
+// simstatus.json (current_players) and falls back to summing the sectors if it is missing.
+function addDailySample(days, now, zones, servers) {
+  const day = new Date(now * 1000).toISOString().slice(0, 10);
+  const per = {};
+  let total = 0;
+  for (const z of zones) {
+    const sum = servers.filter(s => s.location === z.location).reduce((a, s) => a + s.players, 0);
+    per[z.location] = Number.isFinite(z.current_players) ? z.current_players : sum;
+    total += per[z.location];
+  }
+  const d = days[day] || (days[day] = { n: 0, t: [0, 0, total], r: {} });
+  d.n++;
+  d.t[0] += total; d.t[1] = Math.max(d.t[1], total); d.t[2] = Math.min(d.t[2], total);
+  for (const [loc, v] of Object.entries(per)) {
+    const r = d.r[loc] || (d.r[loc] = [0, 0]);
+    r[0] += v; r[1] = Math.max(r[1], v);
+  }
+  return total;
+}
+
 const BASE_MODES = new Set(['team', 'survival', 'deathmatch', 'invasion']);
 
 // Snapshots taken before stray mod sectors were filtered still list every mod seen at the time.
@@ -93,10 +125,16 @@ function makeSnapshot(zones, servers, now, rotation) {
   }
 
   let snaps = await loadHistory();
+  const days = await loadDaily();
   snaps = snaps.filter(x => x.t >= now - KEEP_SECONDS);
   if (info) cleanOldSnapshots(snaps, info);
   const last = snaps[snaps.length - 1];
-  if (!last || now - last.t >= MIN_GAP) snaps.push(makeSnapshot(zones, servers, now, rotation));
+  if (!last || now - last.t >= MIN_GAP) {
+    snaps.push(makeSnapshot(zones, servers, now, rotation));
+    const total = addDailySample(days, now, zones, servers);   // same spacing rule, so rapid rebuilds do not skew the average
+    const fromField = zones.every(z => Number.isFinite(z.current_players));
+    console.log(`Concurrent players: ${total} via ${fromField ? 'current_players' : 'sector sum (current_players missing)'}, ${Object.keys(days).length} day(s) recorded`);
+  }
 
   fs.mkdirSync('dist', { recursive: true });
   fs.writeFileSync('dist/data.json', JSON.stringify({
@@ -106,6 +144,7 @@ function makeSnapshot(zones, servers, now, rotation) {
     servers,
   }));
   fs.writeFileSync('dist/history.json', JSON.stringify({ v: 1, snaps }));
+  fs.writeFileSync('dist/daily.json', JSON.stringify({ v: 1, days }));
   // Version the stylesheet URL so browsers never keep an old copy after a deploy.
   const html = fs.readFileSync('index.html', 'utf8').replace('href="style.css"', `href="style.css?v=${now}"`);
   fs.writeFileSync('dist/index.html', html);

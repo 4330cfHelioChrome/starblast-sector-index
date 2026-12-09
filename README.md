@@ -15,6 +15,9 @@ Static site on GitHub Pages, rebuilt automatically every 10 minutes. No server t
     to keep the trend clean;
   - mode and mod popularity (average and peak players, average sectors), counted only
     while that mode or mod was actually running.
+- **Long-term** – a daily record kept indefinitely: average, peak and lowest number of players online
+  (custom games included), with ranges of 30 days, 90 days, 1 year or all time, plus a per-region view.
+  Data starts on the day the site first ran; nothing before that can be recovered.
 - **Ping** – on demand, measures how long your browser takes to open a connection to each
   region's game server. Good for comparing regions, not an exact ping.
 
@@ -30,9 +33,11 @@ directly (cross-origin). So a GitHub Actions workflow does the fetching:
    last 14 days. History therefore lives in the deployed site itself, with no database and no extra
    commits. If the previous history cannot be fetched (anything except a 404), the build fails
    and the old site stays up, so history is never wiped by a transient error.
-4. `dist/` (`index.html`, `style.css`, `images/`, `data.json`, `history.json`) is deployed to Pages.
+4. It also carries over `daily.json`, a one-entry-per-day record (samples, total, peak, lowest, per region)
+   that grows by about 100 bytes a day, and adds the current sample to today's entry (UTC).
+5. `dist/` (`index.html`, `style.css`, `images/`, `data.json`, `history.json`, `daily.json`) is deployed to Pages.
 
-The page itself only reads `data.json` and `history.json` from its own origin.
+The page itself only reads `data.json`, `history.json` and `daily.json` from its own origin.
 
 ### Which modding mod counts
 
