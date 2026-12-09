@@ -139,6 +139,7 @@ button, a, tr { -webkit-tap-highlight-color: transparent; }
 .mobile-only { display: none; }
 select { background: var(--panel); border: 1px solid var(--line2); color: var(--text); font: inherit; padding: 4px 8px; border-radius: 0; }
 table.narrow { min-width: 460px; }
+#pingRows td.dim { font-size: 12px; }
 .c-name { overflow-wrap: anywhere; }
 
 /* wide screens: taller charts so they do not turn into thin ribbons */
