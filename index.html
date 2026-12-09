@@ -114,7 +114,7 @@
 
   <section id="ping" class="tab" role="tabpanel" aria-labelledby="tab-ping">
     <div class="bar"><div class="opts"><button id="pingBtn" class="active">Measure</button></div></div>
-    <p class="note">Time for your browser to open a connection to each game server, TLS setup included.
+    <p class="note">Time for a small message to reach each game server and get an answer, measured from your browser.
       Use it to compare regions, not as an exact ping. Runs only when you press the button.</p>
     <div class="scroll"><table class="narrow"><thead><tr><th>Region</th><th>Address</th><th class="r">Best</th></tr></thead>
       <tbody id="pingRows"><tr><td colspan="3" class="empty">Not measured yet.</td></tr></tbody></table></div>
@@ -711,13 +711,21 @@ $('range').onclick = e => {
 
 /* ping */
 const toWss = a => { const [ip, port] = a.split(':'); return `wss://${ip.replace(/\./g, '-')}.starblast.io:${port}/`; };
+// Opening a secure WebSocket costs several round trips (TCP, TLS, the upgrade), so the open time alone reads about
+// 3x the real ping. Once it is open, send a few bytes and time the server's answer (or its close): that is one trip.
+// If the server stays silent, fall back to a third of the open time.
 function probe(url, timeout = 4000) {
   return new Promise(resolve => {
-    const t0 = performance.now(); let ws, done = false;
-    const finish = v => { if (done) return; done = true; clearTimeout(to); try { ws.close(); } catch (e) {} resolve(v); };
-    const to = setTimeout(() => finish(null), timeout);
+    const t0 = performance.now(); let ws, done = false, opened = null, sent = null, to2;
+    const finish = v => { if (done) return; done = true; clearTimeout(to); clearTimeout(to2); try { ws.close(); } catch (e) {} resolve(v); };
+    const to = setTimeout(() => finish(opened == null ? null : { hs: opened, rtt: null }), timeout);
+    const reply = () => sent != null ? finish({ hs: opened, rtt: performance.now() - sent }) : finish(opened == null ? null : { hs: opened, rtt: null });
     try { ws = new WebSocket(url); } catch (e) { return finish(null); }
-    ws.onopen = ws.onerror = ws.onclose = () => finish(performance.now() - t0); // any handshake answer counts
+    ws.onopen = () => { opened = performance.now() - t0; sent = performance.now();
+      try { ws.send('ping'); } catch (e) { return finish({ hs: opened, rtt: null }); }
+      to2 = setTimeout(() => finish({ hs: opened, rtt: null }), 1500); };
+    ws.onmessage = ws.onclose = reply;
+    ws.onerror = () => { if (opened == null) finish(null); else reply(); };   // a refused handshake still means the server answered
   });
 }
 $('pingBtn').onclick = async () => {
@@ -733,9 +741,9 @@ $('pingBtn').onclick = async () => {
   for (const z of targets) {
     const url = toWss(z.address);
     await probe(url); // warm-up (DNS + TLS)
-    const times = [];
-    for (let i = 0; i < 3; i++) { const t = await probe(url); if (t != null) times.push(t); }
-    results[z.location] = times.length ? Math.min(...times) : null;
+    const rtts = [], hss = [];
+    for (let i = 0; i < 3; i++) { const p = await probe(url); if (p) { hss.push(p.hs); if (p.rtt != null) rtts.push(p.rtt); } }
+    results[z.location] = rtts.length ? Math.min(...rtts) : hss.length ? Math.min(...hss) / 3 : null;
     draw();
   }
   btn.disabled = false; btn.textContent = 'Measure again';
