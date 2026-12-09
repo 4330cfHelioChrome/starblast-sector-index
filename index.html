@@ -739,16 +739,17 @@ function probe(url, timeout = 3000) {
 }
 $('pingBtn').onclick = async () => {
   const btn = $('pingBtn'); btn.disabled = true; btn.textContent = 'Measuring…';
-  // a region has several servers with the same ping, so measure one per region
-  const targets = [...new Map(zones.filter(z => z.address).map(z => [z.location, z])).values()].sort((x, y) => x.location.localeCompare(y.location)), results = {}, how = {};
+  // every server is measured: servers of one region do not necessarily answer alike
+  const targets = zones.filter(z => z.address).sort((x, y) => x.location.localeCompare(y.location) || x.address.localeCompare(y.address)), results = {}, how = {};
   const draw = () => {
     const best = Math.min(...Object.values(results).filter(v => v != null), Infinity);
-    $('pingRows').innerHTML = targets.map(z => { const v = results[z.location];
+    $('pingRows').innerHTML = targets.map(z => { const v = results[z.address];
       return `<tr><td>${esc(z.location)}</td><td class="dim">${esc(z.address)}</td>
-        <td class="r ms ${v != null && v === best ? 'best' : ''}" title="${esc(how[z.location] || '')}">${v === undefined ? '<span class="measuring"><i class="spin" aria-hidden="true"></i>Measuring</span>' : v == null ? '<span class="dim">no response</span>' : Math.round(v) + ' ms' + (how[z.location] && how[z.location].startsWith('estimate') ? ' <span class="dim">est.</span>' : '')}</td></tr>`; }).join('');
+        <td class="r ms ${v != null && v === best ? 'best' : ''}" title="${esc(how[z.address] || '')}">${v === undefined ? '<span class="measuring"><i class="spin" aria-hidden="true"></i>Measuring</span>' : v == null ? '<span class="dim">no response</span>' : Math.round(v) + ' ms' + (how[z.address] && how[z.address].startsWith('estimate') ? ' <span class="dim">est.</span>' : '')}</td></tr>`; }).join('');
   };
   draw();
-  await Promise.all(targets.map(async z => {                       // regions in parallel
+  const byRegion = [...new Set(targets.map(z => z.location))];
+  await Promise.all(byRegion.map(async loc => { for (const z of targets.filter(t => t.location === loc)) {   // regions in parallel, a region's servers one after another
     const url = toWss(z.address);
     const rs = [];
     for (let i = 0; i < 4; i++) { const r = await closeRtt(url); if (r != null) rs.push(r); }
@@ -759,10 +760,10 @@ $('pingBtn').onclick = async () => {
       rtt = times.length ? Math.min(...times) / 3 : null;
       via = `estimate: handshake ${times.length ? Math.round(Math.min(...times)) : '-'} ms / 3`;
     }
-    how[z.location] = via;
-    results[z.location] = rtt;
+    how[z.address] = via;
+    results[z.address] = rtt;
     draw();
-  }));
+  } }));
   btn.disabled = false; btn.textContent = 'Measure again';
 };
 
