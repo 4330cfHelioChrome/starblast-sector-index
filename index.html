@@ -280,11 +280,23 @@ const fmt1 = v => (Math.round(v * 10) / 10).toString();
 const legend = { position: 'top', align: 'start', labels: { color: '#c3c8d0', usePointStyle: true, pointStyle: 'circle', boxWidth: 7, boxHeight: 7, padding: 18,
   // area series use a gradient fill; show the line colour in the legend instead
   generateLabels: chart => Chart.defaults.plugins.legend.labels.generateLabels(chart).map(l => ({ ...l, fillStyle: l.strokeStyle })) } };
-const tooltip = (title, label) => ({
+// Tooltip footer: the total across every region at the hovered point (hidden series included).
+const totalFooter = items => {
+  if (!items.length) return '';
+  const i0 = items[0].dataIndex;
+  let sum = 0, any = false;
+  for (const ds of items[0].chart.data.datasets) {
+    const p = ds.data[i0], v = p && typeof p === 'object' ? p.y : p;
+    if (v != null) { sum += v; any = true; }
+  }
+  return any ? `Total   ${fmt1(sum)}` : '';
+};
+const tooltip = (title, label, footer) => ({
   mode: 'index', intersect: false, backgroundColor: '#16191e', borderColor: LINE2, borderWidth: 1, padding: 10, cornerRadius: 4,
   titleColor: TXT, bodyColor: '#e8eaee', titleFont: { size: 11, weight: '400' }, bodyFont: { size: 12 },
+  footerColor: '#e8eaee', footerFont: { size: 12, weight: '600' }, footerMarginTop: 8,
   caretSize: 0, usePointStyle: true, boxPadding: 5, filter: i => i.parsed.y != null,
-  callbacks: { title, label: label || (i => ` ${i.dataset.label}   ${fmt1(i.parsed.y)}`),
+  callbacks: { title, footer, label: label || (i => ` ${i.dataset.label}   ${fmt1(i.parsed.y)}`),
     labelColor: i => ({ borderColor: i.dataset.borderColor, backgroundColor: i.dataset.borderColor, borderWidth: 0 }) } });
 const yScale = () => ({ beginAtZero: true, grace: '8%', border: { display: false, dash: [3, 4] },
   grid: { color: GRID, drawTicks: false }, ticks: { color: TXT, padding: 10, maxTicksLimit: 5 } });
@@ -320,7 +332,7 @@ function lineOpts(buckets, size, showLegend = true, extra = {}) {
     scales: { x: { type: 'linear', min, max, afterBuildTicks: timeTicks, grid: { display: false }, border: { color: GRID },
         ticks: { color: TXT, padding: 8, callback: extra.tick || tickLabel, maxRotation: 0, autoSkip: false } },
       y: yScale() },
-    plugins: { legend: showLegend ? legend : { display: false }, tooltip: tooltip(extra.title || (i => timeTick(i[0].parsed.x))) } };
+    plugins: { legend: showLegend ? legend : { display: false }, tooltip: tooltip(extra.title || (i => timeTick(i[0].parsed.x)), null, extra.footer) } };
 }
 const lineDs = (label, color, data, area, dash) => ({ label, data, borderColor: color, borderDash: dash || [], borderWidth: dash ? 1.25 : 1.75, pointRadius: 0,
   pointHoverRadius: 4, pointHoverBackgroundColor: color, pointHoverBorderWidth: 0, tension: 0.3,
@@ -369,7 +381,7 @@ function renderStats() {
     $('viewNote').textContent += ' (No snapshots with this split yet. They are collected from now on.)';
   } else {
     const buckets = bucketize(usable, size);
-    mkChart('chRegion', { type: 'line', options: lineOpts(buckets, size), data: { datasets: regions.map((r, i) =>
+    mkChart('chRegion', { type: 'line', options: lineOpts(buckets, size, true, { footer: totalFooter }), data: { datasets: regions.map((r, i) =>
       lineDs(r, PALETTE[i % 8], buckets.map(b => ({ x: b.t, y: avg(b.list.map(s => regionVal(s, r))) })), false)) } });
 
     const hourly = {};
@@ -384,7 +396,7 @@ function renderStats() {
         scales: { x: { grid: { display: false }, border: { color: GRID },
             ticks: { color: TXT, padding: 8, maxRotation: 0, autoSkip: false, callback: (v, i) => i % 3 === 0 ? hours[i] : '' } },
           y: yScale() },
-        plugins: { legend, tooltip: tooltip(i => `${i[0].label}:00`) } } });
+        plugins: { legend, tooltip: tooltip(i => `${i[0].label}:00`, null, totalFooter) } } });
   }
 
   // Averages only over snapshots where the key was present (mods rotate in and out).
