@@ -336,6 +336,23 @@ const crosshair = { id: 'crosshair', beforeDatasetsDraw(chart) {
   c.save(); c.strokeStyle = LINE2; c.lineWidth = 1; c.setLineDash([3, 3]);
   c.beginPath(); c.moveTo(x, a.top); c.lineTo(x, a.bottom); c.stroke(); c.restore();
 } };
+// Mod rotation bands: shades alternate segments and names the mod that was running in each, so a step in the
+// modding / all views can be traced to the mod change. Segments come from options.plugins.modbands.segs.
+const modbands = { id: 'modbands', beforeDatasetsDraw(chart, args, o) {
+  if (!o || !o.enabled || !o.segs.length) return;
+  const a = chart.chartArea, c = chart.ctx, x = chart.scales.x;
+  c.save(); c.beginPath(); c.rect(a.left, a.top, a.width, a.height); c.clip();
+  c.font = '600 10px "IBM Plex Sans", sans-serif'; c.textBaseline = 'top';
+  o.segs.forEach((g, i) => {
+    const x0 = Math.max(a.left, x.getPixelForValue(g.t0)), x1 = Math.min(a.right, x.getPixelForValue(g.t1));
+    if (x1 <= x0) return;
+    if (i % 2) { c.fillStyle = 'rgba(255,255,255,.035)'; c.fillRect(x0, a.top, x1 - x0, a.height); }
+    if (i) { c.strokeStyle = LINE2; c.lineWidth = 1; c.setLineDash([2, 4]); c.beginPath(); c.moveTo(x0, a.top); c.lineTo(x0, a.bottom); c.stroke(); c.setLineDash([]); }
+    const w = c.measureText(g.name).width;
+    if (x1 - x0 > w + 10) { c.fillStyle = TXT; c.fillText(g.name, x0 + 5, a.top + 4); }
+  });
+  c.restore();
+} };
 // Small marks on the highest and lowest point of a chart's main line (the total for stacked charts): a dot on
 // the point with a tiny triangle beside it, pointing up above the highest and down below the lowest. No text;
 // hover the point for the value. Configured per chart through options.plugins.extremes.
@@ -379,7 +396,7 @@ const legendGap = { id: 'legendGap', afterInit(chart) {
 } };
 function mkChart(id, cfg) {
   if (charts[id]) charts[id].destroy();
-  cfg.plugins = [crosshair, legendGap, extremes];
+  cfg.plugins = [crosshair, legendGap, extremes, modbands];
   charts[id] = new Chart($(id), cfg);
 }
 const timeTick = v => new Date(v * 1000).toLocaleString([], { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
@@ -448,7 +465,8 @@ function lineOpts(buckets, size, extra = {}) {
       y: { ...yScale(), stacked: !!extra.stacked } },
     plugins: { legend: extra.stacked ? stackedLegend : legend,
       tooltip: tooltip(extra.title || (i => timeTick(i[0].parsed.x)), null, extra.footer, extra.stacked),
-      extremes: extra.extremes ? { enabled: true, ...extra.extremes } : { enabled: false } } };
+      extremes: extra.extremes ? { enabled: true, ...extra.extremes } : { enabled: false },
+      modbands: extra.modbands ? { enabled: true, segs: extra.modbands } : { enabled: false } } };
 }
 const lineDs = (label, color, data, area, dash) => ({ label, data, borderColor: color, borderDash: dash || [], borderWidth: dash ? 1.25 : 1.75, pointRadius: 0,
   pointHoverRadius: 4, pointHoverBackgroundColor: color, pointHoverBorderWidth: 0, tension: 0.3,
@@ -495,7 +513,7 @@ function regionVal(s, r) {
 }
 const VIEW_NOTES = {
   base: 'Team, survival, deathmatch and invasion only. Modding is left out so mod rotation does not distort the trend.',
-  mod: 'Modding sectors only. Expect steps whenever the active mod changes.',
+  mod: 'Modding sectors only. Expect steps whenever the active mod changes; the shaded bands and the tooltip name the mod running at each point.',
   all: 'All listed sectors, modding included.',
 };
 
@@ -514,7 +532,22 @@ function renderStats() {
     $('viewNote').textContent += ' (No snapshots with this split yet. They are collected from now on.)';
   } else {
     const buckets = bucketize(usable, size);
-    mkChart('chRegion', { type: 'line', options: lineOpts(buckets, size, { footer: totalFooter, stacked: true, extremes: { stacked: true } }), data: { datasets: regions.map((r, i) =>
+    // which mod was running: bands behind the chart (modding / all views) and a line in the tooltip
+    const segs = [];
+    if (view !== 'base') for (const s of usable) {
+      if (!s.cur) continue;
+      const last = segs[segs.length - 1];
+      if (last && last.id === s.cur) last.t1 = s.t; else { if (last) last.t1 = s.t; segs.push({ id: s.cur, name: modName(s.cur), t0: s.t, t1: s.t }); }
+    }
+    const modFooter = items => {
+      const out = [totalFooter(items)];
+      if (view !== 'base' && items.length) {
+        const ids = [...new Set((buckets[items[0].dataIndex]?.list || []).map(s => s.cur).filter(Boolean))];
+        if (ids.length) out.push('Mod   ' + ids.map(modName).join(' → '));
+      }
+      return out.filter(Boolean);
+    };
+    mkChart('chRegion', { type: 'line', options: lineOpts(buckets, size, { footer: modFooter, stacked: true, extremes: { stacked: true }, modbands: segs }), data: { datasets: regions.map((r, i) =>
       stackedDs(r, regionColor(r, i), buckets.map(b => ({ x: b.t, y: avg(b.list.map(s => regionVal(s, r))) })), i)) } });
 
     const hourly = {};
