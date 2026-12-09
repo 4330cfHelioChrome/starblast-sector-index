@@ -70,7 +70,7 @@
     </div>
     <div class="block"><h2>Players by region</h2><p id="viewNote"></p>
       <div class="chart"><canvas id="chRegion"></canvas></div></div>
-    <div class="block"><h2>Busiest hours</h2><p>Average players by hour of day, your local time. Same selection as above.</p>
+    <div class="block"><h2>Busiest hours</h2><p>Average players by hour of day, your local time, stacked by region. Same selection as above.</p>
       <div class="chart"><canvas id="chHour"></canvas></div></div>
     <div class="block"><h2>Mode / mod popularity</h2>
       <p>Averages count only snapshots where the mode or mod was running, so rotating mods are not diluted
@@ -99,7 +99,7 @@
     <div class="block"><h2>Concurrent players</h2>
       <p>Daily average and daily peak, everyone online (custom games included). Days are UTC.</p>
       <div class="chart"><canvas id="chDaily"></canvas></div></div>
-    <div class="block"><h2>By region</h2><p>Daily average per region.</p>
+    <div class="block"><h2>By region</h2><p>Daily average per region, stacked: the top edge is the total.</p>
       <div class="chart"><canvas id="chDailyRegion"></canvas></div></div>
     <div class="block"><h2>Mode / mod popularity</h2>
       <p>Average players while the mode or mod was running, over the selected range, so rotating mods are not
@@ -352,7 +352,7 @@ function lineOpts(buckets, size, showLegend = true, extra = {}) {
     layout: { padding: { right: 8 } }, interaction: { mode: 'index', intersect: false },
     scales: { x: { type: 'linear', min, max, afterBuildTicks: timeTicks, grid: { display: false }, border: { color: GRID },
         ticks: { color: TXT, padding: 8, callback: extra.tick || tickLabel, maxRotation: 0, autoSkip: false } },
-      y: yScale() },
+      y: { ...yScale(), stacked: !!extra.stacked } },
     plugins: { legend: showLegend ? legend : { display: false }, tooltip: tooltip(extra.title || (i => timeTick(i[0].parsed.x)), null, extra.footer) } };
 }
 const lineDs = (label, color, data, area, dash) => ({ label, data, borderColor: color, borderDash: dash || [], borderWidth: dash ? 1.25 : 1.75, pointRadius: 0,
@@ -362,6 +362,11 @@ const lineDs = (label, color, data, area, dash) => ({ label, data, borderColor: 
   backgroundColor: area ? (ctx => { const a = ctx.chart.chartArea; if (!a) return 'transparent';
     const g = ctx.chart.ctx.createLinearGradient(0, a.top, 0, a.bottom);
     g.addColorStop(0, color + '40'); g.addColorStop(1, color + '00'); return g; }) : color });
+
+// Region series are stacked: each region is drawn on top of the previous one, so the top edge of the stack
+// is the total number of players and the vertical axis reads the total directly.
+const stackedDs = (label, color, data, i) => ({ ...lineDs(label, color, data, false),
+  fill: i === 0 ? 'origin' : '-1', backgroundColor: color + '30', borderWidth: 1.5 });
 
 // Average snapshots into fixed time buckets so long ranges read as a trend, not noise.
 function bucketize(snaps, size) {
@@ -395,7 +400,7 @@ function renderStats() {
   if (!snaps.length || !window.Chart) return;
   const size = range in BUCKET ? BUCKET[range] : 3600;
   const regions = [...new Set(snaps.flatMap(s => Object.keys(s.r)))];
-  $('viewNote').textContent = VIEW_NOTES[view];
+  $('viewNote').textContent = VIEW_NOTES[view] + ' Regions are stacked, so the top edge is the total.';
   const usable = snaps.filter(s => regionVal(s, regions[0]) != null);
   if (!usable.length) {
     if (charts.chRegion) { charts.chRegion.destroy(); delete charts.chRegion; }
@@ -403,8 +408,8 @@ function renderStats() {
     $('viewNote').textContent += ' (No snapshots with this split yet. They are collected from now on.)';
   } else {
     const buckets = bucketize(usable, size);
-    mkChart('chRegion', { type: 'line', options: lineOpts(buckets, size, true, { footer: totalFooter }), data: { datasets: regions.map((r, i) =>
-      lineDs(r, PALETTE[i % 8], buckets.map(b => ({ x: b.t, y: avg(b.list.map(s => regionVal(s, r))) })), false)) } });
+    mkChart('chRegion', { type: 'line', options: lineOpts(buckets, size, true, { footer: totalFooter, stacked: true }), data: { datasets: regions.map((r, i) =>
+      stackedDs(r, PALETTE[i % 8], buckets.map(b => ({ x: b.t, y: avg(b.list.map(s => regionVal(s, r))) })), i)) } });
 
     const hourly = {};
     regions.forEach(r => hourly[r] = Array.from({ length: 24 }, () => [0, 0]));
@@ -412,12 +417,12 @@ function renderStats() {
       for (const r of regions) { const v = regionVal(s, r); if (v != null) { hourly[r][h][0] += v; hourly[r][h][1]++; } } });
     const hours = Array.from({ length: 24 }, (_, h) => String(h).padStart(2, '0'));
     mkChart('chHour', { type: 'line', data: { labels: hours, datasets: regions.map((r, i) =>
-      lineDs(r, PALETTE[i % 8], hourly[r].map(([sum, n]) => n ? sum / n : null), false)) },
+      stackedDs(r, PALETTE[i % 8], hourly[r].map(([sum, n]) => n ? sum / n : null), i)) },
       options: { responsive: true, maintainAspectRatio: false, animation: false, layout: { padding: { right: 8 } },
         interaction: { mode: 'index', intersect: false },
         scales: { x: { grid: { display: false }, border: { color: GRID },
             ticks: { color: TXT, padding: 8, maxRotation: 0, autoSkip: false, callback: (v, i) => i % 3 === 0 ? hours[i] : '' } },
-          y: yScale() },
+          y: { ...yScale(), stacked: true } },
         plugins: { legend, tooltip: tooltip(i => `${i[0].label}:00`, null, totalFooter) } } });
   }
 
@@ -476,8 +481,8 @@ function renderTrend() {
     lineDs('Average', PALETTE[1], use.map(k => ({ x: dayX(k), y: daily[k].t[0] / daily[k].n })), true),
     lineDs('Peak', PALETTE[2], use.map(k => ({ x: dayX(k), y: daily[k].t[1] })), false, [4, 3])] } });
   const regions = [...new Set(use.flatMap(k => Object.keys(daily[k].r)))].sort();
-  mkChart('chDailyRegion', { type: 'line', options: lineOpts(xs, 86400, true, opts), data: { datasets: regions.map((r, i) =>
-    lineDs(r, PALETTE[i % 8], use.map(k => ({ x: dayX(k), y: daily[k].r[r] ? daily[k].r[r][0] / daily[k].n : null })))) } });
+  mkChart('chDailyRegion', { type: 'line', options: lineOpts(xs, 86400, true, { ...opts, stacked: true, footer: totalFooter }), data: { datasets: regions.map((r, i) =>
+    stackedDs(r, PALETTE[i % 8], use.map(k => ({ x: dayX(k), y: daily[k].r[r] ? daily[k].r[r][0] / daily[k].n : null })), i)) } });
 
   // Mode / mod popularity. A mode's average only counts the samples it was actually running in.
   const agg = {};

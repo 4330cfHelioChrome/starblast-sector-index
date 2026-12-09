@@ -27,6 +27,8 @@ Static site on GitHub Pages, rebuilt automatically every 10 minutes. No server t
   the clickable column headers, and everything stays within the screen width.
 - Your last selections (tab, region, sort order, ranges, views, selected modes) are remembered in the
   browser's local storage. Nothing is sent anywhere.
+- Charts that split players by region are **stacked areas**: the top edge is the total, so the vertical axis reads
+  the total directly, and the tooltip lists each region plus the total.
 - **Ping** – on demand, measures how long your browser takes to open a connection to each
   region's game server. Good for comparing regions, not an exact ping.
 
