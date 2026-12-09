@@ -9,7 +9,7 @@ const REPO = process.env.GITHUB_REPOSITORY || '4330cfHelioChrome/starblast-secto
 const [owner, repo] = REPO.split('/');
 const SITE = `https://${owner.toLowerCase()}.github.io/${repo}/`;
 const KEEP_SECONDS = 14 * 24 * 3600;
-const KEEP_DAYS = 3650; // long-term record: about 10 years, then the oldest day is dropped
+const KEEP_DAYS = 7300; // long-term record: about 20 years, then the oldest day is dropped
 const MIN_GAP = 120; // seconds between snapshots
 
 // Previous history from the deployed site. 404 = first run; anything else aborts
