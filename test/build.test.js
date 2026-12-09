@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { makeSnapshot, addDailySample, cleanOldSnapshots } = require('../build');
+const { makeSnapshot, addDailySample, cleanOldSnapshots, pruneDays } = require('../build');
 const { computeRotation } = require('../rotation');
 
 const H = 3600;
@@ -97,4 +97,10 @@ test('addDailySample adds up every zone entry of a region', () => {
   const total = addDailySample(days, 1_000_000, zones, [], {}, 0);
   assert.equal(total, 72);
   assert.deepEqual(Object.values(days)[0].r.Asia, [62, 62]);
+});
+
+test('pruneDays keeps only the newest days', () => {
+  const days = { '2020-01-01': {}, '2020-01-02': {}, '2020-01-03': {} };
+  assert.equal(pruneDays(days, 2), 1);
+  assert.deepEqual(Object.keys(days), ['2020-01-02', '2020-01-03']);
 });

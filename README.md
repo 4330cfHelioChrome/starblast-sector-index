@@ -29,7 +29,7 @@ trends. A static site on GitHub Pages, rebuilt automatically every 10 minutes. N
 - **Mode and mod popularity**: average and peak players and average sectors, counted only while that mode or
   mod was actually running, plus a chart for the selected row.
 
-### Long-term (kept indefinitely)
+### Long-term (kept for 10 years)
 
 - A daily record: average, peak and lowest number of players online (the server's own total) next to the average
   inside the listed sectors, for 30 days, 90 days, 1 year or all time, plus a per-region view.
@@ -128,7 +128,7 @@ so as a fallback push any commit once every month or two.
 A snapshot is about 225 bytes, so `history.json` is roughly 440 KB at the normal rate (every 10 minutes for
 14 days). Retention is by age only (`KEEP_SECONDS`), and a new snapshot is added only if the last one is at
 least `MIN_GAP` (2 minutes) old, so frequent pushes cannot make it explode. `daily.json` grows by a few hundred
-bytes a day.
+bytes a day (about 1 MB after ten years). It is capped at `KEEP_DAYS` (3650 days); older days are dropped.
 
 ## Files
 

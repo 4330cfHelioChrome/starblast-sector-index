@@ -9,6 +9,7 @@ const REPO = process.env.GITHUB_REPOSITORY || '4330cfHelioChrome/starblast-secto
 const [owner, repo] = REPO.split('/');
 const SITE = `https://${owner.toLowerCase()}.github.io/${repo}/`;
 const KEEP_SECONDS = 14 * 24 * 3600;
+const KEEP_DAYS = 3650; // long-term record: about 10 years, then the oldest day is dropped
 const MIN_GAP = 120; // seconds between snapshots
 
 // Previous history from the deployed site. 404 = first run; anything else aborts
@@ -69,6 +70,14 @@ function addDailySample(days, now, zones, servers, modes, listed) {
     e[0] += players; e[1] = Math.max(e[1], players); e[2]++; e[3] += sectors;
   }
   return total;
+}
+
+// Long-term record cap: keep only the newest KEEP_DAYS days (keys are YYYY-MM-DD, so they sort by date).
+function pruneDays(days, keep = KEEP_DAYS) {
+  const keys = Object.keys(days).sort();
+  const drop = keys.slice(0, Math.max(0, keys.length - keep));
+  for (const k of drop) delete days[k];
+  return drop.length;
 }
 
 const BASE_MODES = new Set(['team', 'survival', 'deathmatch', 'invasion']);
@@ -157,7 +166,8 @@ async function main() {
     const snap = makeSnapshot(zones, servers, now, rotation);
     snaps.push(snap);
     const inSectors = Object.values(snap.r).reduce((a, [players]) => a + players, 0);   // same figure the History tab shows
-    const total = addDailySample(days, now, zones, servers, snap.m, inSectors);   // same spacing rule, so rapid rebuilds do not skew the average
+    const total = addDailySample(days, now, zones, servers, snap.m, inSectors);
+    pruneDays(days);   // same spacing rule, so rapid rebuilds do not skew the average
     const fromField = zones.every(z => Number.isFinite(z.current_players));
     console.log(`Concurrent players: ${total} via ${fromField ? 'current_players' : 'sector sum (current_players missing)'}, ${Object.keys(days).length} day(s) recorded`);
   }
@@ -180,5 +190,5 @@ async function main() {
   console.log(`Wrote ${servers.length} sectors, ${snaps.length} snapshots`);
 }
 
-module.exports = { makeSnapshot, addDailySample, cleanOldSnapshots };
+module.exports = { makeSnapshot, addDailySample, cleanOldSnapshots, pruneDays };
 if (require.main === module) main().catch(err => { console.error('Build failed:', err.message); process.exit(1); });
