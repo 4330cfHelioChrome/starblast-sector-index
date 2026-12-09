@@ -114,7 +114,7 @@
 
   <section id="ping" class="tab" role="tabpanel" aria-labelledby="tab-ping">
     <div class="bar"><div class="opts"><button id="pingBtn" class="active">Measure</button></div></div>
-    <p class="note">Round-trip time from your browser to each game server, measured over a reused connection. If that is not possible, it is estimated from the connection setup time divided by three.
+    <p class="note">Round-trip time from your browser to each game server, measured with the WebSocket closing handshake (one round trip). If a server does not answer it, the value is estimated from the connection setup time divided by three and marked est.
       Use it to compare regions, not as an exact ping. Runs only when you press the button.</p>
     <div class="scroll"><table class="narrow"><thead><tr><th>Region</th><th>Address</th><th class="r">Best</th></tr></thead>
       <tbody id="pingRows"><tr><td colspan="3" class="empty">Not measured yet.</td></tr></tbody></table></div>
@@ -714,18 +714,19 @@ const toWss = a => { const [ip, port] = a.split(':'); return `wss://${ip.replace
 // Opening a secure WebSocket costs about three round trips (TCP, TLS, the upgrade), so the open time is divided
 // by three. (Timing a message after opening does not work: the server sends its own data right after the
 // upgrade, which arrives at once and reads as 0 ms.)
-// Better: send several plain HTTPS requests to the same server. The first one pays for the whole connection setup;
-// if the connection is kept alive, the next ones cost exactly one round trip. That is only trusted when the later
-// requests are clearly faster than the first (under 60%), otherwise the connection was not reused.
-async function fetchRtt(wssUrl, n = 4) {
-  const url = wssUrl.replace('wss:', 'https:'), times = [];
-  for (let i = 0; i < n; i++) {
-    const ac = new AbortController(), to = setTimeout(() => ac.abort(), 3000), t0 = performance.now();
-    try { await fetch(`${url}?_=${i}`, { mode: 'no-cors', cache: 'no-store', signal: ac.signal }); } catch (e) {}   // an error page is fine, only the timing counts
-    clearTimeout(to); times.push(performance.now() - t0);
-  }
-  const warm = Math.min(...times.slice(1));
-  return { rtt: warm < times[0] * 0.6 ? warm : null, times: times.map(Math.round) };
+// Closing handshake: once the WebSocket is open, ask to close it. The server must answer with its own close frame
+// before the browser reports "closed", and that answer is handled by the WebSocket layer itself, not by the game.
+// So the time from close() to the close event is exactly one round trip, whatever the game server does with data.
+function closeRtt(url, timeout = 3000) {
+  return new Promise(resolve => {
+    let ws, done = false, t1 = null;
+    const to = setTimeout(() => finish(null), timeout);
+    const finish = v => { if (done) return; done = true; clearTimeout(to); try { ws.close(); } catch (e) {} resolve(v); };
+    try { ws = new WebSocket(url); } catch (e) { return resolve(null); }
+    ws.onopen = () => { t1 = performance.now(); ws.close(1000); };
+    ws.onclose = () => finish(t1 == null ? null : performance.now() - t1);   // closed before it opened: no measurement
+    ws.onerror = () => { if (t1 == null) finish(null); };
+  });
 }
 function probe(url, timeout = 3000) {
   return new Promise(resolve => {
@@ -749,13 +750,14 @@ $('pingBtn').onclick = async () => {
   draw();
   await Promise.all(targets.map(async z => {                       // regions in parallel
     const url = toWss(z.address);
-    const f = await fetchRtt(url);                                  // one real round trip when the connection is reused
-    let rtt = f.rtt, via = `reused connection (requests ms: ${f.times.join(', ')})`;
-    if (rtt == null) {                                              // otherwise estimate from the WebSocket handshake
+    const rs = [];
+    for (let i = 0; i < 4; i++) { const r = await closeRtt(url); if (r != null) rs.push(r); }
+    let rtt = rs.length ? Math.min(...rs) : null, via = `close handshake (ms: ${rs.map(Math.round).join(', ')})`;
+    if (rtt == null) {                                              // the server did not answer the close: estimate from the handshake
       const times = [];
       for (let i = 0; i < 3; i++) { const t = await probe(url); if (t != null) times.push(t); }
       rtt = times.length ? Math.min(...times) / 3 : null;
-      via = `estimate: handshake ${times.length ? Math.round(Math.min(...times)) : '-'} ms / 3 (requests ms: ${f.times.join(', ')} were not faster after the first)`;
+      via = `estimate: handshake ${times.length ? Math.round(Math.min(...times)) : '-'} ms / 3`;
     }
     how[z.location] = via;
     results[z.location] = rtt;
