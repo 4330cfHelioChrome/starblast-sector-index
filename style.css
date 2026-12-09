@@ -83,9 +83,7 @@ footer a.gh:hover { color: var(--text); }
 .note { color: var(--dim); font-size: 12px; max-width: 70ch; }
 td.ms { font-size: 18px; } td.ms.best { color: var(--ok); }
 
-/* closed sectors, notes, keyboard focus */
-tr.closed td { color: var(--dim); }
-tr.closed .meter i { background: var(--dim); }
+/* notes, keyboard focus */
 .foot-note { margin: 10px 0 0; color: var(--dim); font-size: 12px; }
 #trModeRows tr, #modeRows tr { cursor: pointer; }
 #trModeRows tr.sel td { background: var(--panel); color: var(--accent); }

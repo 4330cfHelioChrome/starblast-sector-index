@@ -9,11 +9,12 @@ Static site on GitHub Pages, rebuilt automatically every 10 minutes. No server t
 
 - **Sectors** – every listed sector by region, with mode, mod name, players, age and a join link.
   Filter by region, search by name / mode / mod, sort by any column. Closed sectors (not accepting
-  players) are dimmed and have no join link.
+  players) are hidden at once, and are not counted in the sector totals at the top; their players
+  still count towards the player totals.
 - **History** – kept for 14 days:
   - players per region over time and average players by hour of day, with a switch for
-    *Base modes* / *Modding* / *All*. Modding mods rotate, so base modes are the default view
-    to keep the trend clean;
+    *All* (default) / *Base modes* / *Modding*. Modding mods rotate, so *Base modes* is the view to use
+    when you want a trend that mod rotation cannot distort;
   - mode and mod popularity (average and peak players, average sectors), counted only
     while that mode or mod was actually running.
 - **Long-term** – a daily record kept indefinitely: average, peak and lowest number of players online

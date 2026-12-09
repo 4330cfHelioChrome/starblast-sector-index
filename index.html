@@ -43,7 +43,6 @@
       </tr></thead>
       <tbody id="rows"></tbody>
     </table></div>
-    <p class="foot-note">Dimmed sectors are closed: they are not accepting players right now.</p>
   </section>
 
   <section id="stats" class="tab" role="tabpanel" aria-labelledby="tab-stats">
@@ -53,7 +52,7 @@
         <button data-r="604800">7d</button><button data-r="1209600">14d</button>
       </div>
       <div class="opts" id="view" role="group" aria-label="Which sectors the charts count" title="Which sectors the two charts below count">
-        <button data-v="base" class="active">Base modes</button><button data-v="mod">Modding</button><button data-v="all">All</button>
+        <button data-v="all" class="active">All</button><button data-v="base">Base modes</button><button data-v="mod">Modding</button>
       </div>
       <span class="dim" id="histMeta"></span>
     </div>
@@ -134,7 +133,7 @@ const MODES = { team: 'Team Mode', survival: 'Survival Mode', invasion: 'Invasio
 const modName = id => MODS[id] || MODES[id] || id; // unmapped ids fall back to the raw id
 let servers = [], zones = [], key = 'players', dir = -1, region = '', query = '';
 let daily = {}, trDays = 90;
-let history = [], charts = {}, selMode = null, range = 86400, activeTab = 'servers', view = 'base';
+let history = [], charts = {}, selMode = null, range = 86400, activeTab = 'servers', view = 'all';
 let trMode = null;
 
 /* remember the last selections (per browser; silently skipped if storage is unavailable) */
@@ -151,7 +150,7 @@ function loadState() {
   key = pick(s.key, ['location', 'name', 'mode', 'players', 'time'], 'players');
   dir = pick(s.dir, [1, -1], -1);
   range = pick(s.range, [86400, 259200, 604800, 1209600], 86400);
-  view = pick(s.view, ['base', 'mod', 'all'], 'base');
+  view = pick(s.view, ['all', 'base', 'mod'], 'all');
   trDays = pick(s.trDays, [30, 90, 365, 0], 90);
   selMode = typeof s.selMode === 'string' ? s.selMode : null;
   trMode = typeof s.trMode === 'string' ? s.trMode : null;
@@ -200,15 +199,17 @@ $('tabs').onkeydown = e => {
 };
 
 /* readout strip */
+const isOpen = s => s.open !== false;   // a missing flag counts as open
 function renderStrip() {
   const listed = servers.filter(s => !s.unlisted);
-  const total = listed.reduce((a, s) => a + s.players, 0);
+  const shown = listed.filter(isOpen);       // closed sectors are not shown anywhere on the Sectors tab
+  const total = listed.reduce((a, s) => a + s.players, 0);   // but their players are still online
   const regs = [...new Set(servers.map(s => s.location))];
   const cell = (k, v, s, hot) => `<div><div class="k">${esc(k)}</div><div class="v ${hot ? 'hot' : ''}">${v}</div><div class="s">${s}</div></div>`;
   $('strip').innerHTML = cell('Players', total, 'online now', true) +
-    cell('Sectors', listed.length, `${servers.length - listed.length} custom`) +
+    cell('Sectors', shown.length, `${servers.length - listed.length} custom`) +
     regs.map(r => { const own = listed.filter(s => s.location === r);
-      return cell(r, own.reduce((a, s) => a + s.players, 0), `${own.length} sectors`); }).join('');
+      return cell(r, own.reduce((a, s) => a + s.players, 0), `${own.filter(isOpen).length} sectors`); }).join('');
 }
 
 /* sectors */
@@ -220,8 +221,9 @@ $('regions').onclick = e => { const b = e.target.closest('button'); if (!b) retu
 $('search').oninput = e => { query = e.target.value.trim().toLowerCase(); render(); };
 
 function render() {
-  const max = Math.max(1, ...servers.map(s => s.players));
-  const list = servers
+  const open = servers.filter(isOpen);
+  const max = Math.max(1, ...open.map(s => s.players));
+  const list = open
     .filter(s => (!region || s.location === region) && (!query || `${s.name} ${s.mode} ${modName(s.mode)} ${s.modId || ''} ${s.modId ? modName(s.modId) : ''}`.toLowerCase().includes(query)))
     .sort((a, b) => (a[key] > b[key] ? 1 : a[key] < b[key] ? -1 : 0) * dir);
   document.querySelectorAll('th[data-k]').forEach(th => {
@@ -230,14 +232,13 @@ function render() {
     th.dataset.arrow = th.dataset.k === key ? (dir > 0 ? ' ▲' : ' ▼') : '';
     th.textContent = th.textContent.replace(/ [▲▼]$/, '') + th.dataset.arrow;
   });
-  $('rows').innerHTML = list.length ? list.map(s => `<tr class="${s.open === false ? 'closed' : ''}">
+  $('rows').innerHTML = list.length ? list.map(s => `<tr>
     <td class="dim">${esc(s.location)}</td>
     <td>${esc(s.name)}${s.unlisted ? ' <span class="dim">(custom)</span>' : ''}</td>
     <td><span class="tag">${esc(modName(s.mode))}</span>${s.modId ? ` <span class="tag mod">${esc(modName(s.modId))}</span>` : ''}</td>
     <td class="r">${s.players}<span class="meter"><i style="width:${Math.round(s.players / max * 100)}%"></i></span></td>
     <td class="r dim">${Math.floor(s.time / 60)}m</td>
-    <td>${s.open === false ? '<span class="dim" title="Not open to join right now">closed</span>'
-      : `<a href="${esc(s.link)}" target="_blank" rel="noopener">join →</a>`}</td></tr>`).join('')
+    <td><a href="${esc(s.link)}" target="_blank" rel="noopener">join →</a></td></tr>`).join('')
     : `<tr><td colspan="6" class="empty">No sectors match.</td></tr>`;
 }
 document.querySelectorAll('th[data-k]').forEach(th => th.onclick = () => {
