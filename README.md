@@ -24,6 +24,7 @@ GitHub Pages only serves static files, and a browser cannot call `starblast.io/s
 directly (cross-origin). So a GitHub Actions workflow does the fetching:
 
 1. `.github/workflows/pages.yml` runs on every push to `main`, every 10 minutes, and on demand.
+   It has separate `build`, `deploy` and `keepalive` jobs.
 2. `build.js` downloads `simstatus.json` and writes `dist/data.json` (current sectors).
 3. It downloads the previous `history.json` from the live site, appends one snapshot and keeps the
    last 14 days. History therefore lives in the deployed site itself, with no database and no extra
@@ -48,6 +49,15 @@ a snapshot that had strays is flagged and skipped by the *Modding* and *All* vie
 
 If the file cannot be read, or none of the live modding sectors matches the computed mod, the build logs a
 warning and counts all modding sectors for that snapshot instead of dropping data.
+
+### Keeping the schedule alive
+
+Scheduled runs themselves do not count as repository activity, so after 60 days without a commit GitHub
+would switch the schedule off. The `keepalive` job in the workflow calls the "enable workflow" API
+(`PUT /repos/{owner}/{repo}/actions/workflows/pages.yml/enable`) on every scheduled run, which resets that
+timer without creating commits. It only needs the `actions: write` permission, which is granted to that job
+alone, and its failure never blocks a deploy. Whether the timer really resets is not documented by GitHub,
+so as a fallback push any commit once every month or two.
 
 ## Files
 
@@ -95,8 +105,9 @@ second `github-pages` artifact and fails again.
 
 - Scheduled workflows are best-effort. GitHub may delay or skip runs under load, so snapshots are
   not perfectly evenly spaced.
-- GitHub disables scheduled workflows after 60 days without repository activity. If the site stops
-  updating, re-enable the workflow in the Actions tab (any push also resets the timer).
+- GitHub disables scheduled workflows after 60 days without repository activity. The workflow's
+  `keepalive` job (see below) works against this, but it is not an official guarantee. If the site ever
+  stops updating, re-enable the workflow in the Actions tab; any push also resets the timer.
 - The rotation schedule is computed, not announced. If the official schedule changes in a way this logic does not follow, statistics can be off until it is updated.
 - Only data from `simstatus.json` is available: player counts, mode, mod id, sector age and
   criminal activity. Player names, team scores and ECP counts need a live connection to the game
