@@ -1,4 +1,4 @@
-![Starblast Sector Index](images/og.png)
+![Starblast Sector Index](images/readme.png)
 
 # Starblast Sector Index
 
