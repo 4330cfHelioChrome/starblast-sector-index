@@ -33,6 +33,18 @@ directly (cross-origin). So a GitHub Actions workflow does the fetching:
 
 The page itself only reads `data.json` and `history.json` from its own origin.
 
+### Which modding mod counts
+
+Only one modding mod is officially running at a time (it changes every few hours), but small leftover
+sectors of other mods can still appear. `rotation.js` reads the official
+`https://starblast.io/modsinfo.json` and works out the current mod: the listed mods run one after another
+for `active_duration` hours each, and the cycle is anchored to the Unix epoch. This is the same method
+as Bhpsngum's *Modding Space Mods – Live Statistics*. Event mods marked `featured` are kept alongside.
+Sectors of any other mod are left out of all history statistics (the Sectors tab still lists them).
+
+If the file cannot be read, or none of the live modding sectors matches the computed mod, the build logs a
+warning and counts all modding sectors for that snapshot instead of dropping data.
+
 ## Files
 
 | File | Purpose |
@@ -41,6 +53,7 @@ The page itself only reads `data.json` and `history.json` from its own origin.
 | `style.css` | Styles |
 | `images/` | Images (favicon). Everything in this folder is published with the site |
 | `build.js` | Builds `dist/` (data, history, static files) |
+| `rotation.js` | Works out the current modding mod from `modsinfo.json` |
 | `serverload.js` | Fetches and flattens the sector list. Also a small CLI: `node serverload.js` |
 | `.github/workflows/pages.yml` | Build and deploy workflow |
 
@@ -80,6 +93,7 @@ second `github-pages` artifact and fails again.
   not perfectly evenly spaced.
 - GitHub disables scheduled workflows after 60 days without repository activity. If the site stops
   updating, re-enable the workflow in the Actions tab (any push also resets the timer).
+- The rotation schedule is computed, not announced. If the official schedule changes in a way this logic does not follow, statistics can be off until it is updated.
 - Only data from `simstatus.json` is available: player counts, mode, mod id, sector age and
   criminal activity. Player names, team scores and ECP counts need a live connection to the game
   servers and are not included.
