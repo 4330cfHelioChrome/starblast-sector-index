@@ -320,7 +320,13 @@ const tooltip = (title, label, footer, topFirst) => ({
   caretSize: 0, usePointStyle: true, boxPadding: 5, filter: i => i.parsed.y != null,
   callbacks: { title, footer, label: label || (i => ` ${i.dataset.label}   ${fmt1(i.parsed.y)}`),
     labelColor: i => ({ borderColor: i.dataset.borderColor, backgroundColor: i.dataset.borderColor, borderWidth: 0 }) } });
-const yScale = () => ({ beginAtZero: true, grace: '8%', border: { display: false, dash: [3, 4] },
+// Every chart gets the same plot area. Left: a fixed-width value axis (otherwise "80" and "1,000" make the plot
+// start at different places). Right: a fixed gap (otherwise a time label sitting at the end widens it).
+// Top: every chart has a legend (see lineOpts).
+const AXIS_W = 56, EDGE_R = 20;
+const fixY = s => { s.width = AXIS_W; };
+const fixX = s => { s.paddingLeft = 0; s.paddingRight = EDGE_R; };
+const yScale = () => ({ beginAtZero: true, grace: '8%', border: { display: false, dash: [3, 4] }, afterFit: fixY,
   grid: { color: GRID, drawTicks: false }, ticks: { color: TXT, padding: 10, maxTicksLimit: 5 } });
 
 // Time axis ticks placed on round local times (hours or midnights), spaced by the chart width
@@ -347,14 +353,14 @@ const tickLabel = v => {
     ? d.toLocaleDateString([], { month: 'numeric', day: 'numeric' })
     : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
 };
-function lineOpts(buckets, size, showLegend = true, extra = {}) {
+function lineOpts(buckets, size, extra = {}) {
   const min = buckets[0].t, max = buckets.length > 1 ? buckets[buckets.length - 1].t : min + (size || 600);
   return { responsive: true, maintainAspectRatio: false, animation: false, parsing: false,
-    layout: { padding: { right: 8 } }, interaction: { mode: 'index', intersect: false },
-    scales: { x: { type: 'linear', min, max, afterBuildTicks: timeTicks, grid: { display: false }, border: { color: GRID },
+    layout: { padding: 0 }, interaction: { mode: 'index', intersect: false },
+    scales: { x: { type: 'linear', min, max, afterBuildTicks: timeTicks, afterFit: fixX, grid: { display: false }, border: { color: GRID },
         ticks: { color: TXT, padding: 8, callback: extra.tick || tickLabel, maxRotation: 0, autoSkip: false } },
       y: { ...yScale(), stacked: !!extra.stacked } },
-    plugins: { legend: showLegend ? (extra.stacked ? stackedLegend : legend) : { display: false },
+    plugins: { legend: extra.stacked ? stackedLegend : legend,
       tooltip: tooltip(extra.title || (i => timeTick(i[0].parsed.x)), null, extra.footer, extra.stacked) } };
 }
 const lineDs = (label, color, data, area, dash) => ({ label, data, borderColor: color, borderDash: dash || [], borderWidth: dash ? 1.25 : 1.75, pointRadius: 0,
@@ -421,7 +427,7 @@ function renderStats() {
     $('viewNote').textContent += ' (No snapshots with this split yet. They are collected from now on.)';
   } else {
     const buckets = bucketize(usable, size);
-    mkChart('chRegion', { type: 'line', options: lineOpts(buckets, size, true, { footer: totalFooter, stacked: true }), data: { datasets: regions.map((r, i) =>
+    mkChart('chRegion', { type: 'line', options: lineOpts(buckets, size, { footer: totalFooter, stacked: true }), data: { datasets: regions.map((r, i) =>
       stackedDs(r, regionColor(r, i), buckets.map(b => ({ x: b.t, y: avg(b.list.map(s => regionVal(s, r))) })), i)) } });
 
     const hourly = {};
@@ -431,9 +437,9 @@ function renderStats() {
     const hours = Array.from({ length: 24 }, (_, h) => String(h).padStart(2, '0'));
     mkChart('chHour', { type: 'line', data: { labels: hours, datasets: regions.map((r, i) =>
       stackedDs(r, regionColor(r, i), hourly[r].map(([sum, n]) => n ? sum / n : null), i)) },
-      options: { responsive: true, maintainAspectRatio: false, animation: false, layout: { padding: { right: 8 } },
+      options: { responsive: true, maintainAspectRatio: false, animation: false, layout: { padding: 0 },
         interaction: { mode: 'index', intersect: false },
-        scales: { x: { grid: { display: false }, border: { color: GRID },
+        scales: { x: { grid: { display: false }, border: { color: GRID }, afterFit: fixX,
             ticks: { color: TXT, padding: 8, maxRotation: 0, autoSkip: false, callback: (v, i) => i % 3 === 0 ? hours[i] : '' } },
           y: { ...yScale(), stacked: true } },
         plugins: { legend: stackedLegend, tooltip: tooltip(i => `${i[0].label}:00`, null, totalFooter, true) } } });
@@ -453,7 +459,7 @@ function renderStats() {
 
   $('modeTitle').textContent = modName(selMode);
   const mb = bucketize(snaps, size);
-  mkChart('chMode', { type: 'line', options: lineOpts(mb, size, false), data: { datasets: [
+  mkChart('chMode', { type: 'line', options: lineOpts(mb, size), data: { datasets: [
     lineDs(modName(selMode), PALETTE[1], mb.map(b => ({ x: b.t, y: avg(b.list.map(s => s.m[selMode] ? s.m[selMode][0] : null)) })), true)] } });
 }
 /* long-term */
@@ -490,11 +496,11 @@ function renderTrend() {
     tick: long ? (v => new Date(v * 1000).toLocaleDateString([], { year: '2-digit', month: 'short' }))
                : (v => new Date(v * 1000).toLocaleDateString([], { month: 'numeric', day: 'numeric' })) };
   const xs = [{ t: dayX(use[0]) }, { t: dayX(use[use.length - 1]) }];
-  mkChart('chDaily', { type: 'line', options: lineOpts(xs, 86400, true, opts), data: { datasets: [
+  mkChart('chDaily', { type: 'line', options: lineOpts(xs, 86400, opts), data: { datasets: [
     lineDs('Average', PALETTE[1], use.map(k => ({ x: dayX(k), y: daily[k].t[0] / daily[k].n })), true),
     lineDs('Peak', PALETTE[2], use.map(k => ({ x: dayX(k), y: daily[k].t[1] })), false, [4, 3])] } });
   const regions = stackOrder([...new Set(use.flatMap(k => Object.keys(daily[k].r)))]);
-  mkChart('chDailyRegion', { type: 'line', options: lineOpts(xs, 86400, true, { ...opts, stacked: true, footer: totalFooter }), data: { datasets: regions.map((r, i) =>
+  mkChart('chDailyRegion', { type: 'line', options: lineOpts(xs, 86400, { ...opts, stacked: true, footer: totalFooter }), data: { datasets: regions.map((r, i) =>
     stackedDs(r, regionColor(r, i), use.map(k => ({ x: dayX(k), y: daily[k].r[r] ? daily[k].r[r][0] / daily[k].n : null })), i)) } });
 
   // Mode / mod popularity. A mode's average only counts the samples it was actually running in.
@@ -521,7 +527,7 @@ function renderTrend() {
     tr.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickRow(); } };
   });
   $('trModeTitle').textContent = modName(trMode);
-  mkChart('chDailyMode', { type: 'line', options: lineOpts(xs, 86400, false, opts), data: { datasets: [
+  mkChart('chDailyMode', { type: 'line', options: lineOpts(xs, 86400, opts), data: { datasets: [
     // a mod that runs only every few days leaves isolated points, so draw the points as well as the line
     { ...lineDs(modName(trMode), PALETTE[1], use.map(k => { const e = (daily[k].m || {})[trMode];
         return { x: dayX(k), y: e && e[2] ? e[0] / e[2] : null }; }), true),
