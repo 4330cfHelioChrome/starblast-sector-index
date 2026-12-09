@@ -27,8 +27,7 @@ async function loadHistory() {
 // the live site just like history.json. Entry = {
 //   n: samples, t: [sum, peak, min] of total players, r: { region: [sum, peak] },
 //   l: [sum, peak, min, samples] of the players inside the listed sectors (what the History tab counts).
-//      t is the server's own total (current_players) and is larger: it also counts players who are not in any
-//      listed sector. l has its own sample count because days recorded before it existed do not have it.
+//      t is the server's own total (current_players, summed over every zone entry) and is larger. l has its own sample count because days recorded before it existed do not have it.
 //   m: { mode or mod id: [sum of players, peak, samples it was running in, sum of sectors] } }.
 // Averages: total = sum / n; a mode or mod = sum / samples it was running in (so rotating mods are
 // not diluted by the hours they were unavailable).
@@ -141,19 +140,12 @@ async function main() {
     console.log('Current mod unknown: counting all modding sectors');
   }
 
-  // Diagnostic: the three different ways of counting players, so differences between charts can be explained.
   {
     const sum = list => list.reduce((a, s) => a + s.players, 0);
     const cp = zones.map(z => z.current_players);
     const cpTotal = cp.every(Number.isFinite) ? cp.reduce((a, b) => a + b, 0) : null;
     console.log(`Player counts: current_players total ${cpTotal}; all sectors ${sum(servers)}; listed sectors only ${sum(servers.filter(s => !s.unlisted))}` +
       `; unlisted ${servers.filter(s => s.unlisted).length} sector(s) with ${sum(servers.filter(s => s.unlisted))} players`);
-    for (const z of zones) {                                     // per region, to see where the two counts disagree
-      const own = servers.filter(s => s.location === z.location);
-      const part = f => { const l = own.filter(f); return `${l.length} sector(s)/${sum(l)}`; };
-      console.log(`  ${z.location}: current_players ${z.current_players}; sectors ${part(() => true)}; open ${part(s => s.open !== false)}; closed ${part(s => s.open === false)}; ` +
-        `modding ${part(s => s.mode === 'modding')}; survival-flag ${part(s => s.survival)}; fields on zone: ${Object.keys(z).filter(k => k !== 'systems').join(',')}`);
-    }
   }
 
   let snaps = await loadHistory();

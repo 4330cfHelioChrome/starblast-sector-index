@@ -90,3 +90,11 @@ test('old snapshots: if no mod entry matches the computed mod the schedule is no
   assert.deepEqual(snap.m, { ctf: [15, 1], rumble: [5, 1], team: [30, 1] });
   assert.equal(snap.cur, undefined);
 });
+
+test('addDailySample adds up every zone entry of a region', () => {
+  const days = {};
+  const zones = [{ location: 'Asia', current_players: 57 }, { location: 'Asia', current_players: 5 }, { location: 'Europe', current_players: 10 }];
+  const total = addDailySample(days, 1_000_000, zones, [], {}, 0);
+  assert.equal(total, 72);
+  assert.deepEqual(Object.values(days)[0].r.Asia, [62, 62]);
+});
