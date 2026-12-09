@@ -127,10 +127,10 @@
       <div class="chart"><canvas id="chHour"></canvas></div></div>
     <div class="block"><h2>Mode / mod popularity</h2>
       <p>Averages count only snapshots where the mode or mod was running, so rotating mods are not diluted
-      by the hours they were unavailable. "Active" is the share of snapshots it was running. Custom (unlisted) games excluded.
+      by the hours they were unavailable. Custom (unlisted) games excluded.
       Select a row to chart it.</p>
       <div class="scroll"><table style="min-width:520px">
-        <thead><tr><th>Mode / mod</th><th class="r">Avg players</th><th class="r">Peak</th><th class="r">Avg sectors</th><th class="r">Active</th></tr></thead>
+        <thead><tr><th>Mode / mod</th><th class="r">Avg players</th><th class="r">Peak</th><th class="r">Avg sectors</th></tr></thead>
         <tbody id="modeRows"></tbody>
       </table></div></div>
     <div class="block"><h2 id="modeTitle">Selected mode</h2><p>Players over time. Gaps mean it was not running.</p>
@@ -234,11 +234,36 @@ function mkChart(id, cfg) { if (charts[id]) charts[id].destroy(); charts[id] = n
 const timeTick = v => new Date(v * 1000).toLocaleString([], { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
 const scaleBase = () => ({ grid: { color: GRID, drawTicks: false }, border: { color: GRID }, ticks: { color: TXT, padding: 6 } });
 const legend = { labels: { color: '#1a1a1a', boxWidth: 10, boxHeight: 2, useBorderRadius: false } };
+// Time axis ticks placed on round local times (hours or midnights), spaced by the chart width
+// so labels never collide.
+const STEPS = [3600, 7200, 10800, 21600, 43200, 86400, 172800, 259200, 604800];
+function timeTicks(axis) {
+  const span = axis.max - axis.min;
+  const target = Math.max(2, Math.floor(axis.chart.width / 90));
+  const step = STEPS.find(st => span / st <= target) || STEPS[STEPS.length - 1];
+  const d = new Date(axis.min * 1000);
+  if (step >= 86400) { d.setHours(0, 0, 0, 0); }
+  else { d.setMinutes(0, 0, 0); d.setHours(Math.floor(d.getHours() / (step / 3600)) * (step / 3600)); }
+  const out = [];
+  for (let t = Math.floor(d.getTime() / 1000); t <= axis.max; ) {
+    if (t >= axis.min) out.push({ value: t });
+    if (step >= 86400) { d.setDate(d.getDate() + step / 86400); t = Math.floor(d.getTime() / 1000); }
+    else t += step;
+  }
+  axis.ticks = out;
+}
+const tickLabel = v => {
+  const d = new Date(v * 1000);
+  return d.getHours() === 0 && d.getMinutes() === 0
+    ? d.toLocaleDateString([], { month: 'numeric', day: 'numeric' })
+    : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+};
 function lineOpts(snaps) {
   return { responsive: true, maintainAspectRatio: false, animation: false, parsing: false,
     interaction: { mode: 'nearest', axis: 'x', intersect: false },
     scales: { x: { ...scaleBase(), type: 'linear', min: snaps[0].t, max: snaps[snaps.length - 1].t,
-        ticks: { color: TXT, padding: 6, callback: timeTick, maxTicksLimit: 6 } },
+        afterBuildTicks: timeTicks,
+        ticks: { color: TXT, padding: 6, callback: tickLabel, maxRotation: 0, autoSkip: false } },
       y: { ...scaleBase(), beginAtZero: true } },
     plugins: { legend, tooltip: { callbacks: { title: i => timeTick(i[0].parsed.x) } } } };
 }
@@ -283,7 +308,7 @@ function renderStats() {
     datasets: regions.map((r, i) => ({ label: r, backgroundColor: PALETTE[i % 8],
       data: hourly[r].map(([sum, n]) => n ? +(sum / n).toFixed(1) : 0) })) },
     options: { responsive: true, maintainAspectRatio: false, animation: false,
-      scales: { x: { ...scaleBase(), grid: { display: false } }, y: { ...scaleBase(), beginAtZero: true } }, plugins: { legend } } });
+      scales: { x: { ...scaleBase(), grid: { display: false }, ticks: { color: TXT, padding: 6, maxRotation: 0, autoSkip: true, autoSkipPadding: 8 } }, y: { ...scaleBase(), beginAtZero: true } }, plugins: { legend } } });
   }
 
   // Averages only over snapshots where the key was present (mods rotate in and out).
@@ -291,11 +316,11 @@ function renderStats() {
   snaps.forEach(s => { for (const k of Object.keys(s.m)) {
     const a = agg[k] || (agg[k] = { sum: 0, sec: 0, peak: 0, n: 0 });
     a.sum += s.m[k][0]; a.sec += s.m[k][1]; a.peak = Math.max(a.peak, s.m[k][0]); a.n++; } });
-  const rows = Object.entries(agg).map(([k, a]) => ({ k, avg: a.sum / a.n, peak: a.peak, sec: a.sec / a.n, active: a.n / snaps.length }))
+  const rows = Object.entries(agg).map(([k, a]) => ({ k, avg: a.sum / a.n, peak: a.peak, sec: a.sec / a.n }))
     .sort((a, b) => b.avg - a.avg);
   if (!selMode || !agg[selMode]) selMode = rows[0] && rows[0].k;
   $('modeRows').innerHTML = rows.map(r => `<tr data-k="${esc(r.k)}" class="${r.k === selMode ? 'sel' : ''}">
-    <td>${esc(modName(r.k))}</td><td class="r">${r.avg.toFixed(1)}</td><td class="r">${r.peak}</td><td class="r">${r.sec.toFixed(1)}</td><td class="r dim">${Math.round(r.active * 100)}%</td></tr>`).join('');
+    <td>${esc(modName(r.k))}</td><td class="r">${r.avg.toFixed(1)}</td><td class="r">${r.peak}</td><td class="r">${r.sec.toFixed(1)}</td></tr>`).join('');
   $('modeRows').querySelectorAll('tr').forEach(tr => tr.onclick = () => { selMode = tr.dataset.k; renderStats(); });
 
   $('modeTitle').textContent = modName(selMode);
