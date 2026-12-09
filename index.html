@@ -6,8 +6,9 @@
 <title>Starblast Servers</title>
 <style>
   :root {
-    --bg: #ffffff; --panel: #f6f6f7; --line: #ececee; --line2: #d4d4d8;
-    --text: #1a1a1a; --dim: #6b6b72; --accent: #1a1a1a; --ok: #1a9560; --bad: #d64545;
+    color-scheme: dark;
+    --bg: #0f1114; --panel: #16191e; --line: #22262d; --line2: #343a44;
+    --text: #e8eaee; --dim: #8a919d; --accent: #e8eaee; --ok: #3ccf91; --bad: #ff7a70;
     --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans KR", "Malgun Gothic", sans-serif;
   }
   * { box-sizing: border-box; }
@@ -46,7 +47,7 @@
   .opts { display: flex; gap: 4px; flex-wrap: wrap; }
   .opts button { background: none; border: 1px solid var(--line2); color: var(--dim); font: inherit; padding: 3px 11px; cursor: pointer; }
   .opts button:hover { color: var(--text); border-color: var(--dim); }
-  .opts button.active { color: #fff; background: var(--accent); border-color: var(--accent); }
+  .opts button.active { color: var(--bg); background: var(--accent); border-color: var(--accent); }
   input[type=search] { background: var(--panel); border: 1px solid var(--line2); color: var(--text); font: inherit;
     padding: 4px 10px; min-width: 230px; outline: none; border-radius: 0; }
   input[type=search]:focus { border-color: var(--accent); }
@@ -150,8 +151,8 @@
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const PALETTE = ['#1a1a1a', '#2f6fdb', '#e07b39', '#2e9e6b', '#8a5cd0', '#d6477a', '#8a8a92', '#b08a2e'];
-const TXT = '#6b6b72', GRID = '#ececee';
+const PALETTE = ['#e8eaee', '#5b8def', '#f0914a', '#3ccf91', '#a78bfa', '#f06292', '#8a919d', '#d4b24c'];
+const TXT = '#8a919d', GRID = '#22262d';
 const MODS = {
   racing: 'Racing', useries: 'U-Series', battleroyale: 'Battle Royale', alienintrusion: 'Alien Intrusion',
   nauticseries: 'Nautic Series', prototypes: 'Prototypes', src: 'SRC', src2: 'SRC', rumble: 'Rumble',
@@ -233,7 +234,7 @@ async function loadHistory() {
 function mkChart(id, cfg) { if (charts[id]) charts[id].destroy(); charts[id] = new Chart($(id), cfg); }
 const timeTick = v => new Date(v * 1000).toLocaleString([], { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
 const scaleBase = () => ({ grid: { color: GRID, drawTicks: false }, border: { color: GRID }, ticks: { color: TXT, padding: 6 } });
-const legend = { labels: { color: '#1a1a1a', boxWidth: 10, boxHeight: 2, useBorderRadius: false } };
+const legend = { labels: { color: '#e8eaee', boxWidth: 10, boxHeight: 2, useBorderRadius: false } };
 // Time axis ticks placed on round local times (hours or midnights), spaced by the chart width
 // so labels never collide.
 const STEPS = [3600, 7200, 10800, 21600, 43200, 86400, 172800, 259200, 604800];
