@@ -3,7 +3,7 @@
 An unofficial, live index of [Starblast.io](https://starblast.io) sectors, with player history.
 Static site on GitHub Pages, rebuilt automatically every 10 minutes. No server to run.
 
-**Live site:** https://4330cfheliochrome.github.io/starblast-serverload/
+**Live site:** https://4330cfheliochrome.github.io/starblast-sector-index/
 
 ## Features
 
@@ -54,7 +54,7 @@ cd dist && python3 -m http.server 8000
 ```
 
 `build.js` reads the live site's `history.json` from `https://<owner>.github.io/<repo>/`,
-derived from `GITHUB_REPOSITORY` (default `4330cfHelioChrome/starblast-serverload`).
+derived from `GITHUB_REPOSITORY` (default `4330cfHelioChrome/starblast-sector-index`).
 When working on a fork, set `GITHUB_REPOSITORY=owner/repo`.
 
 ## Deploy your own copy

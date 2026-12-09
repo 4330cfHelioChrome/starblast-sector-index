@@ -57,7 +57,7 @@ td { padding: 7px 12px 7px 0; border-bottom: 1px solid var(--line); white-space:
 tbody tr:hover td { background: var(--panel); }
 td.r, th.r { text-align: right; padding-right: 18px; }
 .dim { color: var(--dim); }
-.tag { display: inline-block; border: 1px solid var(--line2); color: var(--dim); padding: 0 7px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+.tag { display: inline-block; border: 1px solid var(--line2); color: var(--dim); padding: 0 7px; font-size: 12px; letter-spacing: .02em; }
 .tag.mod { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
 .meter { display: inline-block; width: 64px; height: 4px; background: var(--line); vertical-align: middle; margin-left: 10px; }
 .meter i { display: block; height: 100%; background: var(--accent); }

@@ -3,7 +3,7 @@
 const fs = require('fs');
 const { loadZones, flatten } = require('./serverload');
 
-const REPO = process.env.GITHUB_REPOSITORY || '4330cfHelioChrome/starblast-serverload';
+const REPO = process.env.GITHUB_REPOSITORY || '4330cfHelioChrome/starblast-sector-index';
 const [owner, repo] = REPO.split('/');
 const SITE = `https://${owner.toLowerCase()}.github.io/${repo}/`;
 const KEEP_SECONDS = 14 * 24 * 3600;
