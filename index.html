@@ -114,7 +114,7 @@
 
   <section id="ping" class="tab" role="tabpanel" aria-labelledby="tab-ping">
     <div class="bar"><div class="opts"><button id="pingBtn" class="active">Measure</button></div></div>
-    <p class="note">Estimated round-trip time from your browser to each game server (connection setup time divided by three).
+    <p class="note">Round-trip time from your browser to each game server, measured over a reused connection. If that is not possible, it is estimated from the connection setup time divided by three.
       Use it to compare regions, not as an exact ping. Runs only when you press the button.</p>
     <div class="scroll"><table class="narrow"><thead><tr><th>Region</th><th>Address</th><th class="r">Best</th></tr></thead>
       <tbody id="pingRows"><tr><td colspan="3" class="empty">Not measured yet.</td></tr></tbody></table></div>
@@ -714,6 +714,19 @@ const toWss = a => { const [ip, port] = a.split(':'); return `wss://${ip.replace
 // Opening a secure WebSocket costs about three round trips (TCP, TLS, the upgrade), so the open time is divided
 // by three. (Timing a message after opening does not work: the server sends its own data right after the
 // upgrade, which arrives at once and reads as 0 ms.)
+// Better: send several plain HTTPS requests to the same server. The first one pays for the whole connection setup;
+// if the connection is kept alive, the next ones cost exactly one round trip. That is only trusted when the later
+// requests are clearly faster than the first (under 60%), otherwise the connection was not reused.
+async function fetchRtt(wssUrl, n = 5) {
+  const url = wssUrl.replace('wss:', 'https:'), times = [];
+  for (let i = 0; i < n; i++) {
+    const ac = new AbortController(), to = setTimeout(() => ac.abort(), 4000), t0 = performance.now();
+    try { await fetch(`${url}?_=${i}`, { mode: 'no-cors', cache: 'no-store', signal: ac.signal }); } catch (e) {}   // an error page is fine, only the timing counts
+    clearTimeout(to); times.push(performance.now() - t0);
+  }
+  const warm = Math.min(...times.slice(1));
+  return warm < times[0] * 0.6 ? warm : null;
+}
 function probe(url, timeout = 4000) {
   return new Promise(resolve => {
     const t0 = performance.now(); let ws, done = false;
@@ -735,10 +748,14 @@ $('pingBtn').onclick = async () => {
   draw();
   for (const z of targets) {
     const url = toWss(z.address);
-    await probe(url); // warm-up (DNS + TLS)
-    const times = [];
-    for (let i = 0; i < 3; i++) { const t = await probe(url); if (t != null) times.push(t); }
-    results[z.location] = times.length ? Math.min(...times) / 3 : null;
+    let rtt = await fetchRtt(url);                                  // one real round trip when the connection is reused
+    if (rtt == null) {                                              // otherwise estimate from the WebSocket handshake
+      await probe(url); // warm-up (DNS + TLS)
+      const times = [];
+      for (let i = 0; i < 3; i++) { const t = await probe(url); if (t != null) times.push(t); }
+      rtt = times.length ? Math.min(...times) / 3 : null;
+    }
+    results[z.location] = rtt;
     draw();
   }
   btn.disabled = false; btn.textContent = 'Measure again';
