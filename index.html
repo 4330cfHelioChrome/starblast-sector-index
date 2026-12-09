@@ -34,7 +34,19 @@
   <section id="servers" class="tab active" role="tabpanel" aria-labelledby="tab-servers">
     <div class="bar">
       <div class="opts" id="regions" role="group" aria-label="Region"></div>
-      <input type="search" id="search" placeholder="filter name / mode / mod" aria-label="Filter sectors">
+      <div class="find">
+        <input type="search" id="search" placeholder="Search" aria-label="Filter sectors">
+        <select id="sortSel" class="mobile-only" aria-label="Sort sectors">
+          <option value="" hidden>Sort</option>
+          <option value="players:-1">Most players</option>
+          <option value="players:1">Fewest players</option>
+          <option value="name:1">Name A–Z</option>
+          <option value="location:1">Region</option>
+          <option value="mode:1">Mode</option>
+          <option value="time:1">Newest</option>
+          <option value="time:-1">Oldest</option>
+        </select>
+      </div>
     </div>
     <div class="scroll"><table>
       <thead><tr>
@@ -64,7 +76,7 @@
       <p>Averages count only snapshots where the mode or mod was running, so rotating mods are not diluted
       by the hours they were unavailable. Custom (unlisted) games excluded.
       Select a row to chart it.</p>
-      <div class="scroll"><table style="min-width:520px">
+      <div class="scroll"><table class="narrow">
         <thead><tr><th>Mode / mod</th><th class="r">Avg players</th><th class="r">Peak</th><th class="r">Avg sectors</th></tr></thead>
         <tbody id="modeRows"></tbody>
       </table></div></div>
@@ -92,8 +104,8 @@
     <div class="block"><h2>Mode / mod popularity</h2>
       <p>Average players while the mode or mod was running, over the selected range, so rotating mods are not
       diluted by the days they were unavailable. Custom games are excluded. Select a row to chart it.</p>
-      <div class="scroll"><table style="min-width:520px">
-        <thead><tr><th scope="col">Mode / mod</th><th scope="col" class="r">Avg players</th><th scope="col" class="r">Peak</th><th scope="col" class="r">Avg sectors</th><th scope="col" class="r">Days seen</th></tr></thead>
+      <div class="scroll"><table class="narrow">
+        <thead><tr><th scope="col">Mode / mod</th><th scope="col" class="r">Avg players</th><th scope="col" class="r">Peak</th><th scope="col" class="r hide-sm">Avg sectors</th><th scope="col" class="r">Days seen</th></tr></thead>
         <tbody id="trModeRows"></tbody>
       </table></div></div>
     <div class="block"><h2 id="trModeTitle">Selected mode</h2><p>Daily average while running. Gaps mean it did not run that day.</p>
@@ -104,8 +116,8 @@
     <div class="bar"><div class="opts"><button id="pingBtn" class="active">Measure</button></div></div>
     <p class="note">Time for your browser to open a connection to each game server, TLS setup included.
       Use it to compare regions, not as an exact ping. Runs only when you press the button.</p>
-    <table style="min-width:420px"><thead><tr><th>Region</th><th>Address</th><th class="r">Best</th></tr></thead>
-      <tbody id="pingRows"><tr><td colspan="3" class="empty">Not measured yet.</td></tr></tbody></table>
+    <div class="scroll"><table class="narrow"><thead><tr><th>Region</th><th>Address</th><th class="r">Best</th></tr></thead>
+      <tbody id="pingRows"><tr><td colspan="3" class="empty">Not measured yet.</td></tr></tbody></table></div>
   </section>
 
   <footer>
@@ -226,6 +238,8 @@ function render() {
   const list = open
     .filter(s => (!region || s.location === region) && (!query || `${s.name} ${s.mode} ${modName(s.mode)} ${s.modId || ''} ${s.modId ? modName(s.modId) : ''}`.toLowerCase().includes(query)))
     .sort((a, b) => (a[key] > b[key] ? 1 : a[key] < b[key] ? -1 : 0) * dir);
+  const want = `${key}:${dir}`;
+  $('sortSel').value = [...$('sortSel').options].some(o => o.value === want) ? want : '';
   document.querySelectorAll('th[data-k]').forEach(th => {
     th.classList.toggle('on', th.dataset.k === key);
     th.setAttribute('aria-sort', th.dataset.k === key ? (dir > 0 ? 'ascending' : 'descending') : 'none');
@@ -233,14 +247,19 @@ function render() {
     th.textContent = th.textContent.replace(/ [▲▼]$/, '') + th.dataset.arrow;
   });
   $('rows').innerHTML = list.length ? list.map(s => `<tr>
-    <td class="dim">${esc(s.location)}</td>
-    <td>${esc(s.name)}${s.unlisted ? ' <span class="dim">(custom)</span>' : ''}</td>
-    <td><span class="tag">${esc(modName(s.mode))}</span>${s.modId ? ` <span class="tag mod">${esc(modName(s.modId))}</span>` : ''}</td>
-    <td class="r">${s.players}<span class="meter"><i style="width:${Math.round(s.players / max * 100)}%"></i></span></td>
-    <td class="r dim">${Math.floor(s.time / 60)}m</td>
-    <td><a href="${esc(s.link)}" target="_blank" rel="noopener">join →</a></td></tr>`).join('')
-    : `<tr><td colspan="6" class="empty">No sectors match.</td></tr>`;
+    <td class="c-region dim">${esc(s.location)}</td>
+    <td class="c-name">${esc(s.name)}${s.unlisted ? ' <span class="dim">(custom)</span>' : ''}</td>
+    <td class="c-mode"><span class="tag">${esc(modName(s.mode))}</span>${s.modId ? ` <span class="tag mod">${esc(modName(s.modId))}</span>` : ''}</td>
+    <td class="c-players r">${s.players}<span class="meter"><i style="width:${Math.round(s.players / max * 100)}%"></i></span></td>
+    <td class="c-age r dim">${Math.floor(s.time / 60)}m</td>
+    <td class="c-join"><a href="${esc(s.link)}" target="_blank" rel="noopener">join →</a></td></tr>`).join('')
+    : `<tr><td colspan="6" class="empty c-empty">No sectors match.</td></tr>`;
 }
+$('sortSel').onchange = e => {
+  const [k, d] = e.target.value.split(':');
+  if (!k) return;
+  key = k; dir = +d; saveState(); render();
+};
 document.querySelectorAll('th[data-k]').forEach(th => th.onclick = () => {
   const k = th.dataset.k; dir = k === key ? -dir : (k === 'players' || k === 'time' ? -1 : 1); key = k; saveState(); render();
 });
@@ -466,7 +485,7 @@ function renderTrend() {
   const rows = Object.entries(agg).map(([id, a]) => ({ id, avg: a.sum / a.n, peak: a.peak, sec: a.sec / a.n, days: a.days }))
     .sort((a, b) => b.avg - a.avg);
   if (!rows.length) {
-    $('trModeRows').innerHTML = '<tr><td colspan="5" class="empty">No mode data in this range yet. It is collected from now on.</td></tr>';
+    $('trModeRows').innerHTML = '<tr><td colspan="4" class="empty">No mode data in this range yet. It is collected from now on.</td></tr>';
     if (charts.chDailyMode) { charts.chDailyMode.destroy(); delete charts.chDailyMode; }
     $('trModeTitle').textContent = 'Selected mode';
     return;
@@ -474,7 +493,7 @@ function renderTrend() {
   if (!trMode || !agg[trMode]) trMode = rows[0].id;
   $('trModeRows').innerHTML = rows.map(r => `<tr data-k="${esc(r.id)}" class="${r.id === trMode ? 'sel' : ''}" tabindex="0">
     <td>${esc(modName(r.id))}</td><td class="r">${r.avg.toFixed(1)}</td><td class="r">${r.peak}</td>
-    <td class="r">${r.sec.toFixed(1)}</td><td class="r">${r.days}</td></tr>`).join('');
+    <td class="r hide-sm">${r.sec.toFixed(1)}</td><td class="r">${r.days}</td></tr>`).join('');
   $('trModeRows').querySelectorAll('tr').forEach(tr => {
     const pickRow = () => { trMode = tr.dataset.k; saveState(); renderTrend(); };
     tr.onclick = pickRow;

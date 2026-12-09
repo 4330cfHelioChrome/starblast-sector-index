@@ -22,6 +22,8 @@ Static site on GitHub Pages, rebuilt automatically every 10 minutes. No server t
   A mode / mod popularity table (average and peak players while it was running, average sectors, days seen)
   with a chart for the selected row, and CSV downloads of the whole record (daily totals, and modes).
   Data starts on the day the site first ran; nothing before that can be recovered.
+- The layout adapts to phones (tested down to 320 px wide): sectors become cards, with a sort menu in place of
+  the clickable column headers, and everything stays within the screen width.
 - Your last selections (tab, region, sort order, ranges, views, selected modes) are remembered in the
   browser's local storage. Nothing is sent anywhere.
 - **Ping** – on demand, measures how long your browser takes to open a connection to each
