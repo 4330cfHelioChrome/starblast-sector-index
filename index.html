@@ -332,7 +332,7 @@ function probe(url, timeout = 4000) {
 }
 $('pingBtn').onclick = async () => {
   const btn = $('pingBtn'); btn.disabled = true; btn.textContent = 'Measuring…';
-  const targets = zones.filter(z => z.address), results = {};
+  const targets = zones.filter(z => z.address).sort((x, y) => x.location.localeCompare(y.location)), results = {};
   const draw = () => {
     const best = Math.min(...Object.values(results).filter(v => v != null), Infinity);
     $('pingRows').innerHTML = targets.map(z => { const v = results[z.location];
