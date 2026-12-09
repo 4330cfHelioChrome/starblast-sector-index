@@ -20,10 +20,14 @@ async function loadHistory() {
 }
 
 function makeSnapshot(zones, servers, now) {
-  const snap = { t: now, r: {}, m: {} };
+  // r = all listed sectors per region, rm = the modding subset (base modes = r - rm).
+  // Modding mods rotate, so trends must be readable with modding split out.
+  const snap = { t: now, r: {}, rm: {}, m: {} };
   for (const z of zones) {
     const own = servers.filter(s => s.location === z.location && !s.unlisted);
+    const mod = own.filter(s => s.mode === 'modding');
     snap.r[z.location] = [own.reduce((a, s) => a + s.players, 0), own.length];
+    snap.rm[z.location] = [mod.reduce((a, s) => a + s.players, 0), mod.length];
   }
   for (const s of servers) {
     if (s.unlisted) continue; // custom games skew statistics
