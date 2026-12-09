@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starblast Servers</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #111; color: #eee; margin: 0; padding: 16px; }
+  h1 { font-size: 1.3rem; margin: 0 0 8px; }
+  #meta { color: #999; font-size: .85rem; margin-bottom: 12px; }
+  select { background: #222; color: #eee; border: 1px solid #444; padding: 4px; }
+  table { border-collapse: collapse; width: 100%; margin-top: 12px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #333; }
+  th { cursor: pointer; user-select: none; }
+  a { color: #6cf; }
+</style>
+</head>
+<body>
+<h1>Starblast Servers</h1>
+<div id="meta">Loading...</div>
+<label>Region: <select id="loc"><option value="">All</option></select></label>
+<table>
+  <thead><tr>
+    <th data-k="location">Region</th><th data-k="name">Name</th><th data-k="mode">Mode</th>
+    <th data-k="players">Players</th><th data-k="time">Age</th><th>Join</th>
+  </tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+<script>
+let servers = [], key = 'players', dir = -1;
+const $ = id => document.getElementById(id);
+
+function render() {
+  const loc = $('loc').value;
+  const list = servers.filter(s => !loc || s.location === loc)
+    .sort((a, b) => (a[key] > b[key] ? 1 : a[key] < b[key] ? -1 : 0) * dir);
+  $('rows').innerHTML = list.map(s => `<tr>
+    <td>${s.location}</td><td>${s.name}</td><td>${s.mode}</td>
+    <td>${s.players}</td><td>${Math.floor(s.time / 60)}m</td>
+    <td><a href="${s.link}" target="_blank" rel="noopener">Join</a></td></tr>`).join('');
+}
+
+async function load() {
+  try {
+    const res = await fetch('data.json?_=' + Date.now());
+    const data = await res.json();
+    servers = data.servers;
+    const cur = $('loc').value;
+    $('loc').innerHTML = '<option value="">All</option>' +
+      [...new Set(servers.map(s => s.location))].map(l => `<option>${l}</option>`).join('');
+    $('loc').value = cur;
+    $('meta').textContent = `${servers.length} sectors · updated ${new Date(data.updated).toLocaleString()}`;
+    render();
+  } catch (e) { $('meta').textContent = 'Failed to load data.json'; }
+}
+
+$('loc').onchange = render;
+document.querySelectorAll('th[data-k]').forEach(th => th.onclick = () => {
+  const k = th.dataset.k; dir = k === key ? -dir : 1; key = k; render();
+});
+load(); setInterval(load, 60000);
+</script>
+</body>
+</html>
