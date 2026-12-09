@@ -6,157 +6,137 @@
 <title>Starblast Servers</title>
 <style>
   :root {
-    --bg: #f5f6fa; --card: #ffffff; --text: #1b1f2a; --muted: #6b7385; --border: #e3e6ee;
-    --accent: #3b6df0; --accent-soft: #e8eefe; --ok: #1fa971; --bad: #d64545;
-    --shadow: 0 1px 2px rgba(20,30,60,.06), 0 4px 16px rgba(20,30,60,.05);
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #0d1017; --card: #151a24; --text: #e8ebf3; --muted: #8b94a8; --border: #232a38;
-      --accent: #6c93ff; --accent-soft: #1d2740; --ok: #3ccf91; --bad: #ff7070;
-      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
-    }
+    --bg: #0b0d10; --panel: #101317; --line: #1f252c; --line2: #2b333c;
+    --text: #d7dde4; --dim: #7b8794; --accent: #ffb000; --ok: #7bd88f;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, "Liberation Mono", monospace;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text);
-    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  .wrap { max-width: 1080px; margin: 0 auto; padding: 24px 16px 48px; }
+  html { background: var(--bg); }
+  body { margin: 0; color: var(--text); font: 13px/1.55 var(--mono); font-variant-numeric: tabular-nums; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 20px 16px 56px; }
 
-  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-  h1 { font-size: 1.6rem; margin: 0; letter-spacing: -.02em; }
-  .status { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: .85rem; }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
-  .dot.live { background: var(--ok); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 25%, transparent); }
+  /* masthead */
+  .mast { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap;
+    border-bottom: 1px solid var(--line2); padding-bottom: 10px; }
+  .mast h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+  .mast h1 span { color: var(--accent); }
+  .sync { color: var(--dim); font-size: 12px; }
+  .sync b { color: var(--ok); font-weight: 400; } .sync b.off { color: #ff6b6b; }
 
-  .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 20px 0; }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); }
-  .stat { padding: 14px 16px; }
-  .stat .label { color: var(--muted); font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; }
-  .stat .value { font-size: 1.7rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; }
-  .stat .sub { color: var(--muted); font-size: .8rem; }
+  /* readout strip */
+  .strip { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
+  .strip > div { padding: 12px 22px 12px 0; margin-right: 22px; border-right: 1px solid var(--line); }
+  .strip > div:last-child { border-right: 0; }
+  .strip .k { color: var(--dim); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+  .strip .v { font-size: 26px; line-height: 1.1; color: var(--text); }
+  .strip .v.hot { color: var(--accent); }
+  .strip .s { color: var(--dim); font-size: 11px; }
 
-  .seg { display: inline-flex; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 3px; gap: 2px; flex-wrap: wrap; }
-  .seg button { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: .9rem; font-weight: 500;
-    padding: 6px 14px; border-radius: 8px; cursor: pointer; }
-  .seg button:hover { color: var(--text); }
-  .seg button.active { background: var(--accent-soft); color: var(--accent); }
-
-  .toolbar { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin: 16px 0 12px; }
-  input[type=search], select { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 10px;
-    font: inherit; font-size: .9rem; padding: 7px 12px; outline: none; }
-  input[type=search] { min-width: 220px; }
-  input[type=search]:focus, select:focus { border-color: var(--accent); }
-
-  .table-card { overflow: hidden; }
-  .scroll { overflow-x: auto; }
-  table { border-collapse: collapse; width: 100%; min-width: 640px; }
-  th { text-align: left; font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
-    font-weight: 600; padding: 12px 16px; border-bottom: 1px solid var(--border); white-space: nowrap; }
-  th[data-k] { cursor: pointer; user-select: none; }
-  th[data-k]:hover { color: var(--text); }
-  th .arrow { opacity: .8; }
-  td { padding: 11px 16px; border-bottom: 1px solid var(--border); white-space: nowrap; }
-  tbody tr:last-child td { border-bottom: 0; }
-  tbody tr:hover { background: color-mix(in srgb, var(--accent) 5%, transparent); }
-  td.name { font-weight: 600; }
-  .muted { color: var(--muted); }
-  .num { font-variant-numeric: tabular-nums; }
-
-  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .78rem; font-weight: 600; }
-  .pill.team { background: #e6f0ff; color: #2456c9; } .pill.survival { background: #fdeaea; color: #b73636; }
-  .pill.deathmatch { background: #fff1de; color: #a95e00; } .pill.invasion { background: #efe6ff; color: #6a35c9; }
-  .pill.modding { background: #e0f6ec; color: #17835a; } .pill.other { background: var(--accent-soft); color: var(--accent); }
-  @media (prefers-color-scheme: dark) {
-    .pill.team { background: #1c2c4d; color: #8fb0ff; } .pill.survival { background: #3d2022; color: #ff9a9a; }
-    .pill.deathmatch { background: #3d2d17; color: #ffc27a; } .pill.invasion { background: #2d2347; color: #c5a5ff; }
-    .pill.modding { background: #173a2d; color: #6fe0b0; }
-  }
-  .bar { display: inline-block; vertical-align: middle; width: 56px; height: 6px; border-radius: 3px; background: var(--border); margin-left: 10px; overflow: hidden; }
-  .bar > i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
-  .open { color: var(--ok); font-size: .8rem; font-weight: 600; } .closed { color: var(--muted); font-size: .8rem; }
-  .btn { display: inline-block; background: var(--accent); color: #fff; text-decoration: none; font-size: .82rem; font-weight: 600;
-    padding: 5px 14px; border-radius: 8px; border: 0; cursor: pointer; font-family: inherit; }
-  .btn:hover { filter: brightness(1.1); }
-  .btn:disabled { opacity: .5; cursor: default; }
-  .empty { padding: 32px; text-align: center; color: var(--muted); }
+  /* tabs */
+  .tabs { display: flex; gap: 22px; margin: 18px 0 0; border-bottom: 1px solid var(--line2); }
+  .tabs button { background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: 6px 0 8px;
+    color: var(--dim); font: inherit; letter-spacing: .12em; text-transform: uppercase; cursor: pointer; }
+  .tabs button:hover { color: var(--text); }
+  .tabs button.active { color: var(--accent); border-bottom-color: var(--accent); }
 
   .tab { display: none; } .tab.active { display: block; }
-  .panel { padding: 16px 18px; margin-bottom: 16px; }
-  .panel h2 { font-size: 1rem; margin: 0 0 2px; }
-  .panel .note { margin: 0 0 12px; }
-  .note { color: var(--muted); font-size: .83rem; }
-  .chart { position: relative; height: 280px; }
-  #modeRows tr { cursor: pointer; } #modeRows tr.sel { background: var(--accent-soft); }
+  .bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 0; }
+  .opts { display: flex; gap: 4px; flex-wrap: wrap; }
+  .opts button { background: none; border: 1px solid var(--line2); color: var(--dim); font: inherit; padding: 3px 11px; cursor: pointer; }
+  .opts button:hover { color: var(--text); border-color: var(--dim); }
+  .opts button.active { color: #0b0d10; background: var(--accent); border-color: var(--accent); }
+  input[type=search] { background: var(--panel); border: 1px solid var(--line2); color: var(--text); font: inherit;
+    padding: 4px 10px; min-width: 230px; outline: none; border-radius: 0; }
+  input[type=search]:focus { border-color: var(--accent); }
+  input::placeholder { color: var(--dim); }
 
-  .ping-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-top: 16px; }
-  .ping-card { padding: 16px; }
-  .ping-card .region { font-weight: 600; }
-  .ping-card .addr { color: var(--muted); font-size: .78rem; }
-  .ping-card .ms { font-size: 2rem; font-weight: 700; letter-spacing: -.02em; margin-top: 6px; }
-  .ping-card .ms small { font-size: .9rem; font-weight: 500; color: var(--muted); }
-  .ping-card.best { border-color: var(--ok); }
+  /* tables */
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; min-width: 620px; }
+  th { text-align: left; font-weight: 400; color: var(--dim); font-size: 11px; letter-spacing: .12em; text-transform: uppercase;
+    padding: 6px 12px 6px 0; border-bottom: 1px solid var(--line2); white-space: nowrap; }
+  th[data-k] { cursor: pointer; user-select: none; } th[data-k]:hover { color: var(--text); }
+  th.on { color: var(--accent); }
+  td { padding: 7px 12px 7px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  tbody tr:hover td { background: var(--panel); }
+  td.r, th.r { text-align: right; padding-right: 18px; }
+  .dim { color: var(--dim); }
+  .tag { display: inline-block; border: 1px solid var(--line2); color: var(--dim); padding: 0 7px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+  .tag.mod { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+  .meter { display: inline-block; width: 64px; height: 4px; background: var(--line); vertical-align: middle; margin-left: 10px; }
+  .meter i { display: block; height: 100%; background: var(--accent); }
+  .empty { padding: 28px 0; color: var(--dim); }
+
+  /* stats */
+  .block { margin: 22px 0 0; }
+  .block h2 { margin: 0 0 2px; font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+  .block h2::before { content: "▍"; color: var(--accent); margin-right: 6px; }
+  .block p { margin: 0 0 8px; color: var(--dim); font-size: 12px; }
+  .chart { position: relative; height: 250px; border: 1px solid var(--line); background: var(--panel); padding: 8px; }
+  #modeRows tr { cursor: pointer; } #modeRows tr.sel td { background: var(--panel); color: var(--accent); }
+
+  /* ping */
+  .note { color: var(--dim); font-size: 12px; max-width: 70ch; }
+  td.ms { font-size: 18px; } td.ms.best { color: var(--ok); }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <h1>Starblast Servers</h1>
-    <div class="status"><span class="dot" id="dot"></span><span id="meta">Loading…</span></div>
-  </header>
+  <div class="mast">
+    <h1>Starblast <span>/</span> Sectors</h1>
+    <div class="sync"><b id="state">●</b> <span id="meta">connecting…</span></div>
+  </div>
+  <div class="strip" id="strip"></div>
 
-  <div class="summary" id="summary"></div>
-
-  <div class="seg" id="tabs">
-    <button data-tab="servers" class="active">Servers</button>
-    <button data-tab="stats">Stats</button>
+  <div class="tabs" id="tabs">
+    <button data-tab="servers" class="active">Sectors</button>
+    <button data-tab="stats">History</button>
     <button data-tab="ping">Ping</button>
   </div>
 
   <section id="servers" class="tab active">
-    <div class="toolbar">
-      <div class="seg" id="regions"></div>
-      <input type="search" id="search" placeholder="Search name, mode, mod…">
+    <div class="bar">
+      <div class="opts" id="regions"></div>
+      <input type="search" id="search" placeholder="filter name / mode / mod">
     </div>
-    <div class="card table-card"><div class="scroll">
-      <table>
-        <thead><tr>
-          <th data-k="location">Region</th><th data-k="name">Name</th><th data-k="mode">Mode</th>
-          <th data-k="players">Players</th><th data-k="time">Age</th><th></th>
-        </tr></thead>
-        <tbody id="rows"></tbody>
-      </table>
-    </div></div>
+    <div class="scroll"><table>
+      <thead><tr>
+        <th data-k="location">Region</th><th data-k="name">Name</th><th data-k="mode">Mode</th>
+        <th data-k="players" class="r">Players</th><th data-k="time" class="r">Age</th><th></th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
   </section>
 
   <section id="stats" class="tab">
-    <div class="toolbar">
-      <div class="seg" id="range">
+    <div class="bar">
+      <div class="opts" id="range">
         <button data-r="86400" class="active">24h</button><button data-r="259200">3d</button>
         <button data-r="604800">7d</button><button data-r="1209600">14d</button>
       </div>
-      <span class="note" id="histMeta"></span>
+      <span class="dim" id="histMeta"></span>
     </div>
-    <div class="card panel"><h2>Players by region</h2><p class="note">Total players over time</p>
+    <div class="block"><h2>Players by region</h2><p>Total listed players over time.</p>
       <div class="chart"><canvas id="chRegion"></canvas></div></div>
-    <div class="card panel"><h2>Busiest hours</h2><p class="note">Average players by hour of day, in your local time</p>
+    <div class="block"><h2>Busiest hours</h2><p>Average players by hour of day, your local time.</p>
       <div class="chart"><canvas id="chHour"></canvas></div></div>
-    <div class="card panel"><h2>Mode &amp; mod popularity</h2>
-      <p class="note">Unlisted custom games are excluded. Click a row to chart it.</p>
-      <div class="scroll"><table style="min-width:480px">
-        <thead><tr><th>Mode / mod</th><th>Avg players</th><th>Peak players</th><th>Avg sectors</th></tr></thead>
+    <div class="block"><h2>Mode / mod popularity</h2><p>Custom (unlisted) games excluded. Select a row to chart it.</p>
+      <div class="scroll"><table style="min-width:460px">
+        <thead><tr><th>Mode / mod</th><th class="r">Avg players</th><th class="r">Peak</th><th class="r">Avg sectors</th></tr></thead>
         <tbody id="modeRows"></tbody>
       </table></div></div>
-    <div class="card panel"><h2 id="modeTitle">Players over time</h2><p class="note">Selected mode</p>
+    <div class="block"><h2 id="modeTitle">Selected mode</h2><p>Players over time.</p>
       <div class="chart"><canvas id="chMode"></canvas></div></div>
   </section>
 
   <section id="ping" class="tab">
-    <div class="toolbar" style="justify-content:flex-start">
-      <button class="btn" id="pingBtn">Measure</button>
-      <span class="note">Time for your browser to open a connection to each game server, including TLS setup.
-        Compare regions with each other; these are not exact pings.</span>
-    </div>
-    <div class="ping-grid" id="pingGrid"></div>
+    <div class="bar"><div class="opts"><button id="pingBtn" class="active">Measure</button></div></div>
+    <p class="note">Time for your browser to open a connection to each game server, TLS setup included.
+      Use it to compare regions, not as an exact ping. Runs only when you press the button.</p>
+    <table style="min-width:420px"><thead><tr><th>Region</th><th>Address</th><th class="r">Best</th></tr></thead>
+      <tbody id="pingRows"><tr><td colspan="3" class="empty">Not measured yet.</td></tr></tbody></table>
   </section>
 </div>
 
@@ -164,14 +144,13 @@
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const PALETTE = ['#4f7cff', '#f5a524', '#2fbf8a', '#ef5b5b', '#a074f0', '#27b5d6', '#ee7c3a', '#8892a6'];
-const PILLS = ['team', 'survival', 'deathmatch', 'invasion', 'modding'];
+const PALETTE = ['#ffb000', '#4dd0e1', '#7bd88f', '#ff6b6b', '#b39ddb', '#f48fb1', '#a0a8b0', '#e6c86e'];
+const TXT = '#7b8794', GRID = '#1f252c';
 let servers = [], zones = [], key = 'players', dir = -1, region = '', query = '';
 let history = [], charts = {}, selMode = null, range = 86400, activeTab = 'servers';
+if (window.Chart) { Chart.defaults.font.family = getComputedStyle(document.body).fontFamily; Chart.defaults.font.size = 11; }
 
-const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-
-/* ---------- tabs ---------- */
+/* tabs */
 $('tabs').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   activeTab = b.dataset.tab;
@@ -180,24 +159,22 @@ $('tabs').onclick = e => {
   if (activeTab === 'stats') renderStats();
 };
 
-/* ---------- summary + servers ---------- */
-function renderSummary() {
+/* readout strip */
+function renderStrip() {
   const listed = servers.filter(s => !s.unlisted);
   const total = listed.reduce((a, s) => a + s.players, 0);
   const regs = [...new Set(servers.map(s => s.location))];
-  $('summary').innerHTML =
-    `<div class="card stat"><div class="label">Players online</div><div class="value">${total}</div><div class="sub">across all regions</div></div>` +
-    `<div class="card stat"><div class="label">Sectors</div><div class="value">${listed.length}</div><div class="sub">${servers.length - listed.length} unlisted</div></div>` +
-    regs.map(r => {
-      const own = listed.filter(s => s.location === r);
-      return `<div class="card stat"><div class="label">${esc(r)}</div><div class="value">${own.reduce((a, s) => a + s.players, 0)}</div><div class="sub">${own.length} sectors</div></div>`;
-    }).join('');
+  const cell = (k, v, s, hot) => `<div><div class="k">${esc(k)}</div><div class="v ${hot ? 'hot' : ''}">${v}</div><div class="s">${s}</div></div>`;
+  $('strip').innerHTML = cell('Players', total, 'online now', true) +
+    cell('Sectors', listed.length, `${servers.length - listed.length} custom`) +
+    regs.map(r => { const own = listed.filter(s => s.location === r);
+      return cell(r, own.reduce((a, s) => a + s.players, 0), `${own.length} sectors`); }).join('');
 }
 
+/* sectors */
 function renderRegions() {
   const regs = ['', ...new Set(servers.map(s => s.location))];
-  $('regions').innerHTML = regs.map(r =>
-    `<button data-r="${esc(r)}" class="${r === region ? 'active' : ''}">${r ? esc(r) : 'All'}</button>`).join('');
+  $('regions').innerHTML = regs.map(r => `<button data-r="${esc(r)}" class="${r === region ? 'active' : ''}">${r ? esc(r) : 'All'}</button>`).join('');
 }
 $('regions').onclick = e => { const b = e.target.closest('button'); if (!b) return; region = b.dataset.r; renderRegions(); render(); };
 $('search').oninput = e => { query = e.target.value.trim().toLowerCase(); render(); };
@@ -205,20 +182,20 @@ $('search').oninput = e => { query = e.target.value.trim().toLowerCase(); render
 function render() {
   const max = Math.max(1, ...servers.map(s => s.players));
   const list = servers
-    .filter(s => (!region || s.location === region) &&
-      (!query || `${s.name} ${s.mode} ${s.modId || ''}`.toLowerCase().includes(query)))
+    .filter(s => (!region || s.location === region) && (!query || `${s.name} ${s.mode} ${s.modId || ''}`.toLowerCase().includes(query)))
     .sort((a, b) => (a[key] > b[key] ? 1 : a[key] < b[key] ? -1 : 0) * dir);
   document.querySelectorAll('th[data-k]').forEach(th => {
-    th.querySelector('.arrow')?.remove();
-    if (th.dataset.k === key) th.insertAdjacentHTML('beforeend', `<span class="arrow"> ${dir > 0 ? '▲' : '▼'}</span>`);
+    th.classList.toggle('on', th.dataset.k === key);
+    th.dataset.arrow = th.dataset.k === key ? (dir > 0 ? ' ▲' : ' ▼') : '';
+    th.textContent = th.textContent.replace(/ [▲▼]$/, '') + th.dataset.arrow;
   });
   $('rows').innerHTML = list.length ? list.map(s => `<tr>
-    <td class="muted">${esc(s.location)}</td>
-    <td class="name">${esc(s.name)}${s.unlisted ? ' <span class="muted">(custom)</span>' : ''}</td>
-    <td><span class="pill ${PILLS.includes(s.mode) ? s.mode : 'other'}">${esc(s.mode)}</span>${s.modId ? ` <span class="muted">${esc(s.modId)}</span>` : ''}</td>
-    <td class="num">${s.players}<span class="bar"><i style="width:${Math.round(s.players / max * 100)}%"></i></span></td>
-    <td class="num muted">${Math.floor(s.time / 60)}m</td>
-    <td><a class="btn" href="${esc(s.link)}" target="_blank" rel="noopener">Join</a></td></tr>`).join('')
+    <td class="dim">${esc(s.location)}</td>
+    <td>${esc(s.name)}${s.unlisted ? ' <span class="dim">(custom)</span>' : ''}</td>
+    <td><span class="tag">${esc(s.mode)}</span>${s.modId ? ` <span class="tag mod">${esc(s.modId)}</span>` : ''}</td>
+    <td class="r">${s.players}<span class="meter"><i style="width:${Math.round(s.players / max * 100)}%"></i></span></td>
+    <td class="r dim">${Math.floor(s.time / 60)}m</td>
+    <td><a href="${esc(s.link)}" target="_blank" rel="noopener">join →</a></td></tr>`).join('')
     : `<tr><td colspan="6" class="empty">No sectors match.</td></tr>`;
 }
 document.querySelectorAll('th[data-k]').forEach(th => th.onclick = () => {
@@ -229,51 +206,50 @@ async function load() {
   try {
     const data = await (await fetch('data.json?_=' + Date.now())).json();
     servers = data.servers; zones = data.zones || [];
-    $('dot').classList.add('live');
-    $('meta').textContent = `Updated ${new Date(data.updated).toLocaleString()}`;
-    renderSummary(); renderRegions(); render();
-  } catch (e) { $('dot').classList.remove('live'); $('meta').textContent = 'Failed to load data'; }
+    $('state').className = ''; $('state').textContent = '●';
+    $('meta').textContent = 'data from ' + new Date(data.updated).toLocaleString();
+    renderStrip(); renderRegions(); render();
+  } catch (e) { $('state').className = 'off'; $('meta').textContent = 'failed to load data'; }
 }
 async function loadHistory() {
   try { history = (await (await fetch('history.json?_=' + Date.now())).json()).snaps || []; } catch (e) { history = []; }
   if (activeTab === 'stats') renderStats();
 }
 
-/* ---------- stats ---------- */
+/* history */
 function mkChart(id, cfg) { if (charts[id]) charts[id].destroy(); charts[id] = new Chart($(id), cfg); }
-const timeTick = v => new Date(v * 1000).toLocaleString([], { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-function axes(extra = {}) {
-  const grid = { color: css('--border') }, ticks = { color: css('--muted') };
-  return { x: { grid, ticks, ...extra }, y: { beginAtZero: true, grid, ticks } };
-}
+const timeTick = v => new Date(v * 1000).toLocaleString([], { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+const scaleBase = () => ({ grid: { color: GRID, drawTicks: false }, border: { color: GRID }, ticks: { color: TXT, padding: 6 } });
+const legend = { labels: { color: '#d7dde4', boxWidth: 10, boxHeight: 2, useBorderRadius: false } };
 function lineOpts(snaps) {
-  const s = axes(); s.x = { ...s.x, type: 'linear', min: snaps[0].t, max: snaps[snaps.length - 1].t, ticks: { color: css('--muted'), callback: timeTick, maxTicksLimit: 6 } };
   return { responsive: true, maintainAspectRatio: false, animation: false, parsing: false,
-    interaction: { mode: 'nearest', axis: 'x', intersect: false }, scales: s,
-    plugins: { legend: { labels: { color: css('--text'), usePointStyle: true, boxWidth: 8 } },
-      tooltip: { callbacks: { title: i => timeTick(i[0].parsed.x) } } } };
+    interaction: { mode: 'nearest', axis: 'x', intersect: false },
+    scales: { x: { ...scaleBase(), type: 'linear', min: snaps[0].t, max: snaps[snaps.length - 1].t,
+        ticks: { color: TXT, padding: 6, callback: timeTick, maxTicksLimit: 6 } },
+      y: { ...scaleBase(), beginAtZero: true } },
+    plugins: { legend, tooltip: { callbacks: { title: i => timeTick(i[0].parsed.x) } } } };
 }
+const lineDs = (label, color, data) => ({ label, data, borderColor: color, backgroundColor: color, borderWidth: 1.5, pointRadius: 0, tension: 0 });
 
 function renderStats() {
   const now = Math.floor(Date.now() / 1000);
   const snaps = history.filter(s => s.t >= now - range);
-  $('histMeta').textContent = snaps.length ? `${snaps.length} snapshots` : 'No history yet. Snapshots are collected on each rebuild.';
-  if (!snaps.length) return;
+  $('histMeta').textContent = snaps.length ? `${snaps.length} snapshots` : 'no history yet — snapshots are added on each rebuild';
+  if (!snaps.length || !window.Chart) return;
   const regions = [...new Set(snaps.flatMap(s => Object.keys(s.r)))];
 
-  mkChart('chRegion', { type: 'line', data: { datasets: regions.map((r, i) => ({
-    label: r, borderColor: PALETTE[i % 8], backgroundColor: PALETTE[i % 8], borderWidth: 2, pointRadius: 0, tension: .25,
-    data: snaps.filter(s => s.r[r]).map(s => ({ x: s.t, y: s.r[r][0] })) })) }, options: lineOpts(snaps) });
+  mkChart('chRegion', { type: 'line', options: lineOpts(snaps), data: { datasets: regions.map((r, i) =>
+    lineDs(r, PALETTE[i % 8], snaps.filter(s => s.r[r]).map(s => ({ x: s.t, y: s.r[r][0] })))) } });
 
   const hourly = {};
   regions.forEach(r => hourly[r] = Array.from({ length: 24 }, () => [0, 0]));
   snaps.forEach(s => { const h = new Date(s.t * 1000).getHours();
     for (const r of regions) if (s.r[r]) { hourly[r][h][0] += s.r[r][0]; hourly[r][h][1]++; } });
-  mkChart('chHour', { type: 'bar', data: { labels: Array.from({ length: 24 }, (_, h) => h + ':00'),
-    datasets: regions.map((r, i) => ({ label: r, backgroundColor: PALETTE[i % 8], borderRadius: 3,
+  mkChart('chHour', { type: 'bar', data: { labels: Array.from({ length: 24 }, (_, h) => String(h).padStart(2, '0')),
+    datasets: regions.map((r, i) => ({ label: r, backgroundColor: PALETTE[i % 8],
       data: hourly[r].map(([sum, n]) => n ? +(sum / n).toFixed(1) : 0) })) },
-    options: { responsive: true, maintainAspectRatio: false, animation: false, scales: axes(),
-      plugins: { legend: { labels: { color: css('--text'), usePointStyle: true, boxWidth: 8 } } } } });
+    options: { responsive: true, maintainAspectRatio: false, animation: false,
+      scales: { x: { ...scaleBase(), grid: { display: false } }, y: { ...scaleBase(), beginAtZero: true } }, plugins: { legend } } });
 
   const agg = {};
   snaps.forEach(s => { for (const k of Object.keys(s.m)) {
@@ -283,14 +259,12 @@ function renderStats() {
     .sort((a, b) => b.avg - a.avg);
   if (!selMode || !agg[selMode]) selMode = rows[0] && rows[0].k;
   $('modeRows').innerHTML = rows.map(r => `<tr data-k="${esc(r.k)}" class="${r.k === selMode ? 'sel' : ''}">
-    <td><span class="pill ${PILLS.includes(r.k) ? r.k : 'other'}">${esc(r.k)}</span></td>
-    <td class="num">${r.avg.toFixed(1)}</td><td class="num">${r.peak}</td><td class="num">${r.sec.toFixed(1)}</td></tr>`).join('');
+    <td>${esc(r.k)}</td><td class="r">${r.avg.toFixed(1)}</td><td class="r">${r.peak}</td><td class="r">${r.sec.toFixed(1)}</td></tr>`).join('');
   $('modeRows').querySelectorAll('tr').forEach(tr => tr.onclick = () => { selMode = tr.dataset.k; renderStats(); });
 
-  $('modeTitle').textContent = `Players over time: ${selMode}`;
-  mkChart('chMode', { type: 'line', data: { datasets: [{ label: selMode, borderColor: PALETTE[0], backgroundColor: PALETTE[0] + '33',
-    fill: true, borderWidth: 2, pointRadius: 0, tension: .25,
-    data: snaps.map(s => ({ x: s.t, y: s.m[selMode] ? s.m[selMode][0] : 0 })) }] }, options: lineOpts(snaps) });
+  $('modeTitle').textContent = selMode;
+  mkChart('chMode', { type: 'line', options: lineOpts(snaps), data: { datasets: [
+    lineDs(selMode, PALETTE[0], snaps.map(s => ({ x: s.t, y: s.m[selMode] ? s.m[selMode][0] : 0 })))] } });
 }
 $('range').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -298,9 +272,8 @@ $('range').onclick = e => {
   document.querySelectorAll('#range button').forEach(x => x.classList.toggle('active', x === b));
   renderStats();
 };
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (activeTab === 'stats') renderStats(); });
 
-/* ---------- ping ---------- */
+/* ping */
 const toWss = a => { const [ip, port] = a.split(':'); return `wss://${ip.replace(/\./g, '-')}.starblast.io:${port}/`; };
 function probe(url, timeout = 4000) {
   return new Promise(resolve => {
@@ -316,10 +289,9 @@ $('pingBtn').onclick = async () => {
   const targets = zones.filter(z => z.address), results = {};
   const draw = () => {
     const best = Math.min(...Object.values(results).filter(v => v != null), Infinity);
-    $('pingGrid').innerHTML = targets.map(z => { const v = results[z.location];
-      return `<div class="card ping-card ${v != null && v === best ? 'best' : ''}">
-        <div class="region">${esc(z.location)}</div><div class="addr">${esc(z.address)}</div>
-        <div class="ms">${v === undefined ? '…' : v == null ? '<small>no response</small>' : Math.round(v) + '<small> ms</small>'}</div></div>`; }).join('');
+    $('pingRows').innerHTML = targets.map(z => { const v = results[z.location];
+      return `<tr><td>${esc(z.location)}</td><td class="dim">${esc(z.address)}</td>
+        <td class="r ms ${v != null && v === best ? 'best' : ''}">${v === undefined ? '…' : v == null ? '<span class="dim">no response</span>' : Math.round(v) + ' ms'}</td></tr>`; }).join('');
   };
   draw();
   for (const z of targets) {
