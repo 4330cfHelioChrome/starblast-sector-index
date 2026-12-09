@@ -13,7 +13,7 @@
 <div class="wrap">
   <div class="mast">
     <h1>Starblast Sector Index</h1>
-    <div class="sync"><b id="state">●</b> <span id="meta">connecting…</span></div>
+    <div class="sync" id="meta">connecting…</div>
   </div>
   <div class="strip" id="strip"></div>
 
@@ -155,10 +155,10 @@ async function load() {
   try {
     const data = await (await fetch('data.json?_=' + Date.now())).json();
     servers = data.servers; zones = data.zones || [];
-    $('state').className = ''; $('state').textContent = '●';
+    $('meta').classList.remove('off');
     $('meta').textContent = 'data from ' + new Date(data.updated).toLocaleString();
     renderStrip(); renderRegions(); render();
-  } catch (e) { $('state').className = 'off'; $('meta').textContent = 'failed to load data'; }
+  } catch (e) { $('meta').classList.add('off'); $('meta').textContent = 'failed to load data'; }
 }
 async function loadHistory() {
   try { history = (await (await fetch('history.json?_=' + Date.now())).json()).snaps || []; } catch (e) { history = []; }
