@@ -83,7 +83,7 @@ td.r, th.r { text-align: right; padding-right: 18px; }
 .block h2 { margin: 0 0 2px; font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
 .block h2::before { content: "▍"; color: var(--accent); margin-right: 6px; }
 .block p { margin: 0 0 8px; color: var(--dim); font-size: 12px; }
-.chart { position: relative; height: 270px; margin-top: 6px; }
+.chart { position: relative; height: 284px; margin-top: 6px; }   /* 270px plot + the legend gap */
 #modeRows tr { cursor: pointer; } #modeRows tr.sel td { background: var(--panel); color: var(--accent); }
 
 /* footer */
@@ -115,7 +115,7 @@ table.narrow { min-width: 460px; }
 .c-name { overflow-wrap: anywhere; }
 
 /* wide screens: taller charts so they do not turn into thin ribbons */
-@media (min-width: 1500px) { .chart { height: 340px; } }
+@media (min-width: 1500px) { .chart { height: 354px; } }
 
 /* ---------- phones and small tablets ---------- */
 @media (max-width: 640px) {
@@ -166,7 +166,7 @@ table.narrow { min-width: 460px; }
   td.ms { font-size: 16px; }
 
   /* charts */
-  .chart { height: 240px; }
+  .chart { height: 254px; }
   .block { margin-top: 26px; }
 
   .hide-sm { display: none; }

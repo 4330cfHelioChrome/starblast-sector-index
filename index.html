@@ -291,9 +291,18 @@ const crosshair = { id: 'crosshair', beforeDatasetsDraw(chart) {
   c.save(); c.strokeStyle = LINE2; c.lineWidth = 1; c.setLineDash([3, 3]);
   c.beginPath(); c.moveTo(x, a.top); c.lineTo(x, a.bottom); c.stroke(); c.restore();
 } };
+// Breathing room between the legend (the colour dots and names above a chart) and the plot below it.
+const LEGEND_GAP = 14;
+const legendGap = { id: 'legendGap', afterInit(chart) {
+  const lg = chart.legend;
+  if (!lg || lg._gap) return;
+  const fit = lg.fit;
+  lg.fit = function () { fit.call(this); this.height += LEGEND_GAP; };
+  lg._gap = true;
+} };
 function mkChart(id, cfg) {
   if (charts[id]) charts[id].destroy();
-  cfg.plugins = [crosshair];
+  cfg.plugins = [crosshair, legendGap];
   charts[id] = new Chart($(id), cfg);
 }
 const timeTick = v => new Date(v * 1000).toLocaleString([], { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
