@@ -29,7 +29,7 @@ directly (cross-origin). So a GitHub Actions workflow does the fetching:
    last 14 days. History therefore lives in the deployed site itself, with no database and no extra
    commits. If the previous history cannot be fetched (anything except a 404), the build fails
    and the old site stays up, so history is never wiped by a transient error.
-4. `dist/` (`index.html`, `style.css`, `data.json`, `history.json`) is deployed to Pages.
+4. `dist/` (`index.html`, `style.css`, `images/`, `data.json`, `history.json`) is deployed to Pages.
 
 The page itself only reads `data.json` and `history.json` from its own origin.
 
@@ -39,6 +39,7 @@ The page itself only reads `data.json` and `history.json` from its own origin.
 | --- | --- |
 | `index.html` | Page markup and script |
 | `style.css` | Styles |
+| `images/` | Images (favicon). Everything in this folder is published with the site |
 | `build.js` | Builds `dist/` (data, history, static files) |
 | `serverload.js` | Fetches and flattens the sector list. Also a small CLI: `node serverload.js` |
 | `.github/workflows/pages.yml` | Build and deploy workflow |
