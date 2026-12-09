@@ -744,7 +744,7 @@ $('pingBtn').onclick = async () => {
     const best = Math.min(...Object.values(results).filter(v => v != null), Infinity);
     $('pingRows').innerHTML = targets.map(z => { const v = results[z.location];
       return `<tr><td>${esc(z.location)}</td><td class="dim">${esc(z.address)}</td>
-        <td class="r ms ${v != null && v === best ? 'best' : ''}">${v === undefined ? '…' : v == null ? '<span class="dim">no response</span>' : Math.round(v) + ' ms'}</td></tr>`; }).join('');
+        <td class="r ms ${v != null && v === best ? 'best' : ''}">${v === undefined ? '<span class="measuring"><i class="spin" aria-hidden="true"></i>Measuring</span>' : v == null ? '<span class="dim">no response</span>' : Math.round(v) + ' ms'}</td></tr>`; }).join('');
   };
   draw();
   await Promise.all(targets.map(async z => {                       // regions in parallel

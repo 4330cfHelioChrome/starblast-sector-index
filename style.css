@@ -247,3 +247,9 @@ table.narrow { min-width: 460px; }
   .strip .v { font-size: 20px; }
   .tabs button { font-size: 10.5px; letter-spacing: .03em; }
 }
+
+/* ping: row still being measured */
+.measuring { display: inline-flex; align-items: center; gap: 8px; color: var(--dim); }
+.spin { width: 12px; height: 12px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation-duration: 2.4s; } }
