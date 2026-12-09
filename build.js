@@ -3,7 +3,7 @@
 // Which modding mod is running comes from rotation.js.
 const fs = require('fs');
 const { loadZones, flatten } = require('./serverload');
-const { loadRotation } = require('./rotation');
+const { loadModsInfo, computeRotation } = require('./rotation');
 
 const REPO = process.env.GITHUB_REPOSITORY || '4330cfHelioChrome/starblast-sector-index';
 const [owner, repo] = REPO.split('/');
@@ -23,6 +23,30 @@ async function loadHistory() {
 
 // Only one modding mod is officially running at a time, but small leftover sectors of other mods can
 // still show up. When the current mod is known, those strays are left out of every statistic.
+const BASE_MODES = new Set(['team', 'survival', 'deathmatch', 'invasion']);
+
+// Snapshots taken before stray mod sectors were filtered still list every mod seen at the time.
+// Work out which mod was officially running at each snapshot's own time and delete the other mods'
+// entries from `m`. Region totals (r, rm) cannot be corrected because they are not split by mod, so such
+// snapshots are flagged `x` and skipped by the modding / all views (the base view is unaffected: modding
+// cancels out of r - rm). Snapshots already carrying `cur` are done and left alone.
+function cleanOldSnapshots(snaps, info) {
+  let cleaned = 0, removed = 0, skipped = 0;
+  for (const s of snaps) {
+    if (s.cur !== undefined) continue;
+    const rot = computeRotation(info, s.t * 1000);
+    if (!rot) { skipped++; continue; }
+    const modKeys = Object.keys(s.m).filter(k => !BASE_MODES.has(k));
+    // same safety net as live builds: if no mod entry matches the computed one, do not trust the schedule
+    if (modKeys.length && !modKeys.some(k => rot.allowed.has(k))) { skipped++; continue; }
+    const stray = modKeys.filter(k => !rot.allowed.has(k));
+    for (const k of stray) delete s.m[k];
+    if (stray.length) { s.x = 1; cleaned++; removed += stray.length; }
+    s.cur = rot.current;
+  }
+  if (cleaned || skipped) console.log(`History cleanup: removed ${removed} stray mod entries from ${cleaned} snapshot(s); ${skipped} left unchanged`);
+}
+
 function makeSnapshot(zones, servers, now, rotation) {
   const counted = s => !s.unlisted && (s.mode !== 'modding' || !rotation || rotation.allowed.has(s.modId));
   // r = counted sectors per region, rm = the modding subset (base modes = r - rm).
@@ -49,7 +73,9 @@ function makeSnapshot(zones, servers, now, rotation) {
   const servers = flatten(zones);
   const now = Math.floor(Date.now() / 1000);
 
-  let rotation = await loadRotation(Date.now());
+  const info = await loadModsInfo();
+  let rotation = info && computeRotation(info, Date.now());
+  if (info && !rotation) console.warn('modsinfo.json: no usable rotation');
   // Safety net: if modding sectors exist but none belong to the computed current mod, the schedule or
   // the ids do not match reality. Count everything instead of silently dropping all modding data.
   const modding = servers.filter(s => !s.unlisted && s.mode === 'modding');
@@ -68,6 +94,7 @@ function makeSnapshot(zones, servers, now, rotation) {
 
   let snaps = await loadHistory();
   snaps = snaps.filter(x => x.t >= now - KEEP_SECONDS);
+  if (info) cleanOldSnapshots(snaps, info);
   const last = snaps[snaps.length - 1];
   if (!last || now - last.t >= MIN_GAP) snaps.push(makeSnapshot(zones, servers, now, rotation));
 

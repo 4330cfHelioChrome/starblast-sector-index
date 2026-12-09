@@ -41,19 +41,25 @@ function computeRotation(data, nowMs) {
   return { current, next, untilNextMs: untilNext, featured, allowed: new Set([current, ...featured]) };
 }
 
-// Returns null when the file cannot be read or understood, so callers fall back to counting everything.
-async function loadRotation(nowMs = Date.now()) {
+// The raw file, or null when it cannot be read.
+async function loadModsInfo() {
   try {
     const res = await fetch(URL);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    const rot = computeRotation(data, nowMs);
-    if (!rot) console.warn('modsinfo.json: no usable rotation. Sample:', JSON.stringify(data).slice(0, 300));
-    return rot;
+    return await res.json();
   } catch (e) {
-    console.warn('rotation unavailable:', e.message);
+    console.warn('modsinfo.json unavailable:', e.message);
     return null;
   }
 }
 
-module.exports = { loadRotation, computeRotation };
+// Returns null when the file cannot be read or understood, so callers fall back to counting everything.
+async function loadRotation(nowMs = Date.now()) {
+  const data = await loadModsInfo();
+  if (!data) return null;
+  const rot = computeRotation(data, nowMs);
+  if (!rot) console.warn('modsinfo.json: no usable rotation. Sample:', JSON.stringify(data).slice(0, 300));
+  return rot;
+}
+
+module.exports = { loadModsInfo, loadRotation, computeRotation };

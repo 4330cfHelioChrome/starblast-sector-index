@@ -42,6 +42,10 @@ for `active_duration` hours each, and the cycle is anchored to the Unix epoch. T
 as Bhpsngum's *Modding Space Mods – Live Statistics*. Event mods marked `featured` are kept alongside.
 Sectors of any other mod are left out of all history statistics (the Sectors tab still lists them).
 
+Older snapshots, recorded before this filter existed, are cleaned the same way: for each one the build works out
+which mod was running at that moment and deletes the other mods' entries. Region totals are not split by mod, so
+a snapshot that had strays is flagged and skipped by the *Modding* and *All* views. *Base modes* is unaffected.
+
 If the file cannot be read, or none of the live modding sectors matches the computed mod, the build logs a
 warning and counts all modding sectors for that snapshot instead of dropping data.
 

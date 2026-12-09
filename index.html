@@ -246,8 +246,9 @@ const avg = vals => { const v = vals.filter(x => x != null); return v.length ? v
 // Snapshots from before the split was recorded (no `rm`) can't be split, so they are skipped there.
 function regionVal(s, r) {
   if (!s.r[r]) return null;
-  if (view === 'all') return s.r[r][0];
+  if (view === 'all') return s.x ? null : s.r[r][0];
   if (!s.rm || !s.rm[r]) return null;
+  if (s.x && view !== 'base') return null; // older snapshot that still contained stray mod sectors
   return view === 'mod' ? s.rm[r][0] : s.r[r][0] - s.rm[r][0];
 }
 const VIEW_NOTES = {
