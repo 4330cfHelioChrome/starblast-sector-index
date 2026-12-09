@@ -61,8 +61,10 @@ comparing regions, not an exact ping.
 GitHub Pages only serves static files, and a browser cannot call `starblast.io/simstatus.json`
 directly (cross-origin). So a GitHub Actions workflow does the fetching:
 
-1. `.github/workflows/pages.yml` runs on every push to `main`, every 10 minutes, and on demand.
-   It has separate `build`, `deploy` and `keepalive` jobs.
+1. `.github/workflows/pages.yml` runs on every push to `main`, on demand, and every 10 minutes. It has separate
+   `build`, `deploy` and `keepalive` jobs. GitHub's own cron proved unreliable (hours without a run), so
+   `.github/workflows/chain.yml` is the real clock: a job that sleeps, starts a build every 10 minutes for just under
+   six hours, then starts itself again. Its hourly cron only restarts it if the chain ever breaks.
 2. `build.js` downloads `simstatus.json` and writes `dist/data.json`: the current sectors, each region's address
    and its player total (`current_players`), and the current modding mod.
 3. It downloads the previous `history.json` from the live site, appends one snapshot and keeps the
@@ -179,12 +181,14 @@ second `github-pages` artifact and fails again.
 - **Mod names** – the `MODS` table near the top of the script in `index.html` maps `mod_id` to a
   display name. Unknown ids are shown as-is, so a new mod appears right away and only needs a name added.
 - **History length / spacing** – `KEEP_SECONDS` and `MIN_GAP` in `build.js`.
-- **Schedule** – the `cron` line in the workflow.
+- **Schedule** – the `600` (seconds) in `.github/workflows/chain.yml`.
 
 ## Limits
 
-- Scheduled workflows are best-effort. GitHub may delay or skip runs under load, so snapshots are
-  not perfectly evenly spaced.
+- GitHub's cron is best-effort and, for this repository, nearly absent, so builds are started by the
+  self-restarting `chain.yml` job. If it ever dies, the hourly cron in that file (or a manual run of it in the
+  Actions tab) starts it again. Snapshots are still not perfectly evenly spaced, and gaps from before the chain was
+  added cannot be recovered.
 - GitHub disables scheduled workflows after 60 days without repository activity. The `keepalive` job (see
   above) works against this, but it is not an official guarantee. If the site ever stops updating, re-enable
   the workflow in the Actions tab; any push also resets the timer.

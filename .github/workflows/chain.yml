@@ -1,0 +1,32 @@
+name: Schedule builds
+# GitHub's own cron is unreliable: for this repository it ran once in a day. This workflow is the clock instead.
+# It stays alive for just under six hours (the job limit), starts a build every 10 minutes, then starts itself again.
+# A runner sleeping is reliable; the hourly cron below only restarts the chain if it ever stops.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 * * * *'
+permissions:
+  actions: write
+  contents: read
+concurrency:
+  group: chain
+  cancel-in-progress: false   # a newer run waits for the current one instead of replacing it
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          end=$((SECONDS + 21000))   # 350 minutes
+          next=$SECONDS
+          while [ "$SECONDS" -lt "$end" ]; do
+            gh workflow run pages.yml --ref main || echo "dispatch failed, will try again next round"
+            next=$((next + 600))
+            wait=$((next - SECONDS))
+            [ "$wait" -gt 0 ] && sleep "$wait"
+          done
+          gh workflow run chain.yml --ref main
