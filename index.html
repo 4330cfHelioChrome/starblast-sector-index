@@ -296,9 +296,9 @@ const crosshair = { id: 'crosshair', beforeDatasetsDraw(chart) {
   c.save(); c.strokeStyle = LINE2; c.lineWidth = 1; c.setLineDash([3, 3]);
   c.beginPath(); c.moveTo(x, a.top); c.lineTo(x, a.bottom); c.stroke(); c.restore();
 } };
-// Small marks on the highest and lowest point of a chart's main line (the total for stacked charts):
-// a dot plus a tiny label like "▲ 312 · 12/9 21:40". Configured per chart through options.plugins.extremes.
-const nf = v => (Math.round(v * 10) / 10).toLocaleString(undefined, { maximumFractionDigits: 1 });
+// Small marks on the highest and lowest point of a chart's main line (the total for stacked charts): a dot on
+// the point with a tiny triangle beside it, pointing up above the highest and down below the lowest. No text;
+// hover the point for the value. Configured per chart through options.plugins.extremes.
 const extremes = { id: 'extremes', afterDatasetsDraw(chart, args, o) {
   if (!o || !o.enabled) return;
   const ds = chart.data.datasets, n = Math.max(0, ...ds.map(d => d.data.length));
@@ -310,20 +310,19 @@ const extremes = { id: 'extremes', afterDatasetsDraw(chart, args, o) {
   let hi = null, lo = null;
   for (let i = 0; i < n; i++) { const v = series(i); if (v == null) continue; if (!hi || v > hi.v) hi = { i, v }; if (!lo || v < lo.v) lo = { i, v }; }
   if (!hi || !lo || hi.i === lo.i || hi.v === lo.v) return;           // flat or single point: nothing to point out
-  const c = chart.ctx, a = chart.chartArea, font = `600 11px ${Chart.defaults.font.family}`;
+  const c = chart.ctx, a = chart.chartArea;
   const mark = (pt, up) => {
     const x = chart.scales.x.getPixelForValue(xOf(pt.i)), y = chart.scales.y.getPixelForValue(pt.v);
-    const text = `${up ? '▲' : '▼'} ${nf(pt.v)}${o.where ? ' · ' + o.where(pt.i) : ''}`;
+    const col = up ? C.total : C.slate, dir = up ? -1 : 1;
+    let ty = y + dir * 9;                                              // triangle sits just outside the point
+    if (ty < a.top + 4 || ty > a.bottom - 4) ty = y - dir * 9;         // not enough room: put it on the other side
     c.save();
-    c.font = font; c.textBaseline = 'alphabetic';
-    const w = c.measureText(text).width;
-    const tx = Math.max(a.left + 2, Math.min(a.right - w - 2, x - w / 2));
-    let ty = up ? y - 10 : y + 18;
-    if (ty < a.top + 11) ty = y + 18; else if (ty > a.bottom - 3) ty = y - 10;
-    c.lineWidth = 3; c.strokeStyle = BG; c.lineJoin = 'round'; c.strokeText(text, tx, ty);    // halo so the text reads over the fills
-    c.fillStyle = up ? C.total : '#c3c8d0'; c.fillText(text, tx, ty);
-    c.beginPath(); c.arc(x, y, 3.5, 0, Math.PI * 2); c.fillStyle = BG; c.fill();
-    c.lineWidth = 1.5; c.strokeStyle = up ? C.total : C.slate; c.stroke();
+    c.fillStyle = col; c.strokeStyle = BG; c.lineWidth = 2; c.lineJoin = 'round';
+    c.beginPath();                                                     // pointing away from the line, as ▲ / ▼
+    c.moveTo(x, ty + dir * 3.5); c.lineTo(x - 3.5, ty - dir * 3); c.lineTo(x + 3.5, ty - dir * 3); c.closePath();
+    c.stroke(); c.fill();
+    c.beginPath(); c.arc(x, y, 3.2, 0, Math.PI * 2); c.fillStyle = BG; c.fill();
+    c.lineWidth = 1.5; c.strokeStyle = col; c.stroke();
     c.restore();
   };
   mark(hi, true); mark(lo, false);
@@ -344,7 +343,6 @@ function mkChart(id, cfg) {
   charts[id] = new Chart($(id), cfg);
 }
 const timeTick = v => new Date(v * 1000).toLocaleString([], { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
-const shortTime = t => new Date(t * 1000).toLocaleString([], { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).replace(', ', ' ');
 const fmt1 = v => (Math.round(v * 10) / 10).toString();
 const legend = { position: 'top', align: 'start', labels: { color: '#c3c8d0', usePointStyle: true, pointStyle: 'circle', boxWidth: 7, boxHeight: 7, padding: 18,
   // area series use a gradient fill; show the line colour in the legend instead
@@ -476,7 +474,7 @@ function renderStats() {
     $('viewNote').textContent += ' (No snapshots with this split yet. They are collected from now on.)';
   } else {
     const buckets = bucketize(usable, size);
-    mkChart('chRegion', { type: 'line', options: lineOpts(buckets, size, { footer: totalFooter, stacked: true, extremes: { stacked: true, where: i => shortTime(buckets[i].t) } }), data: { datasets: regions.map((r, i) =>
+    mkChart('chRegion', { type: 'line', options: lineOpts(buckets, size, { footer: totalFooter, stacked: true, extremes: { stacked: true } }), data: { datasets: regions.map((r, i) =>
       stackedDs(r, regionColor(r, i), buckets.map(b => ({ x: b.t, y: avg(b.list.map(s => regionVal(s, r))) })), i)) } });
 
     const hourly = {};
@@ -492,7 +490,7 @@ function renderStats() {
             ticks: { color: TXT, padding: 8, maxRotation: 0, autoSkip: false, callback: (v, i) => i % 3 === 0 ? hours[i] : '' } },
           y: { ...yScale(), stacked: true } },
         plugins: { legend: stackedLegend, tooltip: tooltip(i => `${i[0].label}:00`, null, totalFooter, true),
-          extremes: { enabled: true, stacked: true, where: i => `${hours[i]}:00` } } } });
+          extremes: { enabled: true, stacked: true } } } });
   }
 
   // Averages only over snapshots where the key was present (mods rotate in and out).
@@ -509,7 +507,7 @@ function renderStats() {
 
   $('modeTitle').textContent = modName(selMode);
   const mb = bucketize(snaps, size);
-  mkChart('chMode', { type: 'line', options: lineOpts(mb, size, { extremes: { index: 0, where: i => shortTime(mb[i].t) } }), data: { datasets: [
+  mkChart('chMode', { type: 'line', options: lineOpts(mb, size, { extremes: { index: 0 } }), data: { datasets: [
     lineDs(modName(selMode), C.violet, mb.map(b => ({ x: b.t, y: avg(b.list.map(s => s.m[selMode] ? s.m[selMode][0] : null)) })), true)] } });
 }
 /* long-term */
@@ -546,11 +544,11 @@ function renderTrend() {
     tick: long ? (v => new Date(v * 1000).toLocaleDateString([], { year: '2-digit', month: 'short' }))
                : (v => new Date(v * 1000).toLocaleDateString([], { month: 'numeric', day: 'numeric' })) };
   const xs = [{ t: dayX(use[0]) }, { t: dayX(use[use.length - 1]) }];
-  mkChart('chDaily', { type: 'line', options: lineOpts(xs, 86400, { ...opts, extremes: { index: 0, where: i => use[i] } }), data: { datasets: [
+  mkChart('chDaily', { type: 'line', options: lineOpts(xs, 86400, { ...opts, extremes: { index: 0 } }), data: { datasets: [
     lineDs('Average', C.total, use.map(k => ({ x: dayX(k), y: daily[k].t[0] / daily[k].n })), true),
     lineDs('Peak', C.violet, use.map(k => ({ x: dayX(k), y: daily[k].t[1] })), false, [4, 3])] } });
   const regions = stackOrder([...new Set(use.flatMap(k => Object.keys(daily[k].r)))]);
-  mkChart('chDailyRegion', { type: 'line', options: lineOpts(xs, 86400, { ...opts, stacked: true, footer: totalFooter, extremes: { stacked: true, where: i => use[i] } }), data: { datasets: regions.map((r, i) =>
+  mkChart('chDailyRegion', { type: 'line', options: lineOpts(xs, 86400, { ...opts, stacked: true, footer: totalFooter, extremes: { stacked: true } }), data: { datasets: regions.map((r, i) =>
     stackedDs(r, regionColor(r, i), use.map(k => ({ x: dayX(k), y: daily[k].r[r] ? daily[k].r[r][0] / daily[k].n : null })), i)) } });
 
   // Mode / mod popularity. A mode's average only counts the samples it was actually running in.
@@ -577,7 +575,7 @@ function renderTrend() {
     tr.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickRow(); } };
   });
   $('trModeTitle').textContent = modName(trMode);
-  mkChart('chDailyMode', { type: 'line', options: lineOpts(xs, 86400, { ...opts, extremes: { index: 0, where: i => use[i] } }), data: { datasets: [
+  mkChart('chDailyMode', { type: 'line', options: lineOpts(xs, 86400, { ...opts, extremes: { index: 0 } }), data: { datasets: [
     // a mod that runs only every few days leaves isolated points, so draw the points as well as the line
     { ...lineDs(modName(trMode), C.violet, use.map(k => { const e = (daily[k].m || {})[trMode];
         return { x: dayX(k), y: e && e[2] ? e[0] / e[2] : null }; }), true),

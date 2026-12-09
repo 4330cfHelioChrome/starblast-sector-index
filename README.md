@@ -29,8 +29,8 @@ Static site on GitHub Pages, rebuilt automatically every 10 minutes. No server t
   browser's local storage. Nothing is sent anywhere.
 - Charts that split players by region are **stacked areas**: the top edge is the total, so the vertical axis reads
   the total directly, and the tooltip lists each region plus the total.
-- Each chart marks its highest and lowest point with a small dot and a label (▲ highest, ▼ lowest, with when it
-  happened); on stacked charts that is the total.
+- Each chart marks its highest and lowest point with a small dot and a tiny triangle (▲ highest, ▼ lowest);
+  hover the point for the value. On stacked charts the marks follow the total.
 - **Ping** – on demand, measures how long your browser takes to open a connection to each
   region's game server. Good for comparing regions, not an exact ping.
 
@@ -121,7 +121,7 @@ second `github-pages` artifact and fails again.
 - **Link preview** – `<meta property="og:image">` in `index.html` holds the absolute URL of
   `images/og.png`. Update it if the repository or site address changes.
 - **Colours** – the chart palette (one colour per region, plus the total/series colours) is defined once in
-  `style.css` under `:root` as `--c-*`; the charts read it at start-up.
+  `style.css` under `:root` as `--c-*`; the charts read it at start-up. It is deliberately low in saturation.
 - **Mod names** – the `MODS` table near the top of the script in `index.html` maps `mod_id` to a
   display name. Unknown ids are shown as-is, so a new mod appears right away and only needs a name added.
 - **History length / spacing** – `KEEP_SECONDS` and `MIN_GAP` in `build.js`.

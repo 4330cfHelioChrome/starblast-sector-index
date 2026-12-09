@@ -1,11 +1,12 @@
 :root {
   color-scheme: dark;
   --bg: #0f1114; --panel: #16191e; --line: #22262d; --line2: #343a44;
-  --text: #e8eaee; --dim: #8a919d; --accent: #e8eaee; --ok: #3ccf91; --bad: #ff7a70;
+  --text: #e8eaee; --dim: #8a919d; --accent: #e8eaee; --ok: #7ab8a3; --bad: #d59590;
   /* data palette: one place for every chart colour (the charts read these at start-up) */
-  --c-america: #7aa2f7; --c-europe: #5fd0b5; --c-asia: #f7b267;   /* regions */
-  --c-total: #e8eaee; --c-violet: #b392f0;                          /* totals, single series, peak line */
-  --c-coral: #f2777a; --c-slate: #9aa5b1;                           /* any further region, low markers */
+  /* muted on purpose: saturation about 30-45%, so the charts stay calm on the dark background */
+  --c-america: #8ba4c6; --c-europe: #7cb6a6; --c-asia: #ceb288;   /* regions */
+  --c-total: #e8eaee; --c-violet: #b2a4cc;                          /* totals, single series, peak line */
+  --c-coral: #cc938e; --c-slate: #a0a8b1;                           /* any further region, low markers */
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans KR", "Malgun Gothic", sans-serif;
 }
 * { box-sizing: border-box; }
