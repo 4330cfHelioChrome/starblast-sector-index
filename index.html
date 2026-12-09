@@ -35,7 +35,7 @@ function render() {
   const list = servers.filter(s => !loc || s.location === loc)
     .sort((a, b) => (a[key] > b[key] ? 1 : a[key] < b[key] ? -1 : 0) * dir);
   $('rows').innerHTML = list.map(s => `<tr>
-    <td>${s.location}</td><td>${s.name}</td><td>${s.modName ? s.mode + ': ' + s.modName : s.mode}</td>
+    <td>${s.location}</td><td>${s.name}</td><td>${s.modId ? s.mode + ': ' + s.modId : s.mode}</td>
     <td>${s.players}</td><td>${Math.floor(s.time / 60)}m</td>
     <td><a href="${s.link}" target="_blank" rel="noopener">Join</a></td></tr>`).join('');
 }
