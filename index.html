@@ -717,17 +717,17 @@ const toWss = a => { const [ip, port] = a.split(':'); return `wss://${ip.replace
 // Better: send several plain HTTPS requests to the same server. The first one pays for the whole connection setup;
 // if the connection is kept alive, the next ones cost exactly one round trip. That is only trusted when the later
 // requests are clearly faster than the first (under 60%), otherwise the connection was not reused.
-async function fetchRtt(wssUrl, n = 5) {
+async function fetchRtt(wssUrl, n = 4) {
   const url = wssUrl.replace('wss:', 'https:'), times = [];
   for (let i = 0; i < n; i++) {
-    const ac = new AbortController(), to = setTimeout(() => ac.abort(), 4000), t0 = performance.now();
+    const ac = new AbortController(), to = setTimeout(() => ac.abort(), 3000), t0 = performance.now();
     try { await fetch(`${url}?_=${i}`, { mode: 'no-cors', cache: 'no-store', signal: ac.signal }); } catch (e) {}   // an error page is fine, only the timing counts
     clearTimeout(to); times.push(performance.now() - t0);
   }
   const warm = Math.min(...times.slice(1));
   return warm < times[0] * 0.6 ? warm : null;
 }
-function probe(url, timeout = 4000) {
+function probe(url, timeout = 3000) {
   return new Promise(resolve => {
     const t0 = performance.now(); let ws, done = false;
     const finish = v => { if (done) return; done = true; clearTimeout(to); try { ws.close(); } catch (e) {} resolve(v); };
@@ -738,7 +738,8 @@ function probe(url, timeout = 4000) {
 }
 $('pingBtn').onclick = async () => {
   const btn = $('pingBtn'); btn.disabled = true; btn.textContent = 'Measuring…';
-  const targets = zones.filter(z => z.address).sort((x, y) => x.location.localeCompare(y.location)), results = {};
+  // a region has several servers with the same ping, so measure one per region
+  const targets = [...new Map(zones.filter(z => z.address).map(z => [z.location, z])).values()].sort((x, y) => x.location.localeCompare(y.location)), results = {};
   const draw = () => {
     const best = Math.min(...Object.values(results).filter(v => v != null), Infinity);
     $('pingRows').innerHTML = targets.map(z => { const v = results[z.location];
@@ -746,18 +747,17 @@ $('pingBtn').onclick = async () => {
         <td class="r ms ${v != null && v === best ? 'best' : ''}">${v === undefined ? '…' : v == null ? '<span class="dim">no response</span>' : Math.round(v) + ' ms'}</td></tr>`; }).join('');
   };
   draw();
-  for (const z of targets) {
+  await Promise.all(targets.map(async z => {                       // regions in parallel
     const url = toWss(z.address);
     let rtt = await fetchRtt(url);                                  // one real round trip when the connection is reused
     if (rtt == null) {                                              // otherwise estimate from the WebSocket handshake
-      await probe(url); // warm-up (DNS + TLS)
       const times = [];
       for (let i = 0; i < 3; i++) { const t = await probe(url); if (t != null) times.push(t); }
       rtt = times.length ? Math.min(...times) / 3 : null;
     }
     results[z.location] = rtt;
     draw();
-  }
+  }));
   btn.disabled = false; btn.textContent = 'Measure again';
 };
 
