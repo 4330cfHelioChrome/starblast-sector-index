@@ -1,3 +1,5 @@
+![Starblast Sector Index](images/og.png)
+
 # Starblast Sector Index
 
 An unofficial, live index of [Starblast.io](https://starblast.io) sectors, with player history and long-term
