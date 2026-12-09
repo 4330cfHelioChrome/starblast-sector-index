@@ -132,6 +132,15 @@ async function main() {
     console.log('Current mod unknown: counting all modding sectors');
   }
 
+  // Diagnostic: the three different ways of counting players, so differences between charts can be explained.
+  {
+    const sum = list => list.reduce((a, s) => a + s.players, 0);
+    const cp = zones.map(z => z.current_players);
+    const cpTotal = cp.every(Number.isFinite) ? cp.reduce((a, b) => a + b, 0) : null;
+    console.log(`Player counts: current_players total ${cpTotal}; all sectors ${sum(servers)}; listed sectors only ${sum(servers.filter(s => !s.unlisted))}` +
+      `; unlisted ${servers.filter(s => s.unlisted).length} sector(s) with ${sum(servers.filter(s => s.unlisted))} players`);
+  }
+
   let snaps = await loadHistory();
   const days = await loadDaily();
   snaps = snaps.filter(x => x.t >= now - KEEP_SECONDS);
