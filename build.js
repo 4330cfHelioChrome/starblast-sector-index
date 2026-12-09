@@ -146,6 +146,12 @@ async function main() {
     const cpTotal = cp.every(Number.isFinite) ? cp.reduce((a, b) => a + b, 0) : null;
     console.log(`Player counts: current_players total ${cpTotal}; all sectors ${sum(servers)}; listed sectors only ${sum(servers.filter(s => !s.unlisted))}` +
       `; unlisted ${servers.filter(s => s.unlisted).length} sector(s) with ${sum(servers.filter(s => s.unlisted))} players`);
+    for (const z of zones) {                                     // per region, to see where the two counts disagree
+      const own = servers.filter(s => s.location === z.location);
+      const part = f => { const l = own.filter(f); return `${l.length} sector(s)/${sum(l)}`; };
+      console.log(`  ${z.location}: current_players ${z.current_players}; sectors ${part(() => true)}; open ${part(s => s.open !== false)}; closed ${part(s => s.open === false)}; ` +
+        `modding ${part(s => s.mode === 'modding')}; survival-flag ${part(s => s.survival)}; fields on zone: ${Object.keys(z).filter(k => k !== 'systems').join(',')}`);
+    }
   }
 
   let snaps = await loadHistory();
