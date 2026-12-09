@@ -228,19 +228,19 @@ function renderStrip() {
   const shown = listed.filter(isOpen);       // closed sectors are not shown anywhere on the Sectors tab
   const sum = list => list.reduce((a, s) => a + s.players, 0);
   const inSectors = sum(listed);                              // closed sectors are hidden, but their players are still counted
-  // The server reports its own total per region. It is larger than the sum over the listed sectors because it also
-  // counts players who are not in any listed sector (e.g. in private games), so show both.
+  // The server reports its own total (current_players) per zone entry; a region can have several. It is larger than
+  // the sum over the listed sectors, so show both.
   const hasTotals = zones.length && zones.every(z => Number.isFinite(z.current_players));
   const serverTotal = hasTotals ? zones.reduce((a, z) => a + z.current_players, 0) : null;
   const regs = [...new Set(servers.map(s => s.location))];
   const cell = (k, v, s, hot) => `<div><div class="k">${esc(k)}</div><div class="v ${hot ? 'hot' : ''}">${v}</div><div class="s">${s}</div></div>`;
   $('strip').innerHTML = cell('Players', serverTotal ?? inSectors, serverTotal != null ? `online · ${inSectors} in sectors` : 'online now', true) +
     cell('Sectors', shown.length, `${servers.length - listed.length} custom`) +
-    regs.map(r => { const own = listed.filter(s => s.location === r), z = zones.find(x => x.location === r);
-      const n = own.filter(isOpen).length;
-      return z && Number.isFinite(z.current_players)
-        ? cell(r, z.current_players, `${sum(own)} in ${n} sector${n === 1 ? '' : 's'}`)
-        : cell(r, sum(own), `${n} sectors`); }).join('');
+    regs.map(r => { const own = listed.filter(s => s.location === r), zs = zones.filter(x => x.location === r);
+      // a region has several zone entries (separate servers), so add them all up
+      return zs.length && zs.every(z => Number.isFinite(z.current_players))
+        ? cell(r, zs.reduce((a, z) => a + z.current_players, 0), `${sum(own)} in sectors`)
+        : cell(r, sum(own), `${own.filter(isOpen).length} sectors`); }).join('');
 }
 
 /* sectors */

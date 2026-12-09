@@ -46,10 +46,12 @@ function addDailySample(days, now, zones, servers, modes, listed) {
   const day = new Date(now * 1000).toISOString().slice(0, 10);
   const per = {};
   let total = 0;
-  for (const z of zones) {
-    const sum = servers.filter(s => s.location === z.location).reduce((a, s) => a + s.players, 0);
-    per[z.location] = Number.isFinite(z.current_players) ? z.current_players : sum;
-    total += per[z.location];
+  // A region can have several zone entries (separate servers, e.g. one for modding), so add them up per region.
+  for (const loc of new Set(zones.map(z => z.location))) {
+    const own = zones.filter(z => z.location === loc);
+    const sum = servers.filter(s => s.location === loc).reduce((a, s) => a + s.players, 0);
+    per[loc] = own.every(z => Number.isFinite(z.current_players)) ? own.reduce((a, z) => a + z.current_players, 0) : sum;
+    total += per[loc];
   }
   const d = days[day] || (days[day] = { n: 0, t: [0, 0, total], r: {} });
   d.n++;
