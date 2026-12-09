@@ -1,5 +1,5 @@
 // Build the static site: fetch server list -> dist/data.json,
-// append a snapshot to dist/history.json (carried over from the live site), copy index.html, style.css and images/.
+// append a snapshot to dist/history.json (carried over from the live site), copy index.html, style.css, images/ and vendor/.
 // Which modding mod is running comes from rotation.js.
 const fs = require('fs');
 const { loadZones, flatten } = require('./serverload');
@@ -23,9 +23,12 @@ async function loadHistory() {
 
 // Only one modding mod is officially running at a time, but small leftover sectors of other mods can
 // still show up. When the current mod is known, those strays are left out of every statistic.
-// Long-term record: one entry per UTC day, kept forever (about 100 bytes a day), carried over from the
-// live site just like history.json. Entry = { n: samples, t: [sum, peak, min] of total players,
-// r: { region: [sum, peak] } }. The average is sum / n.
+// Long-term record: one entry per UTC day, kept forever (a few hundred bytes a day), carried over from
+// the live site just like history.json. Entry = {
+//   n: samples, t: [sum, peak, min] of total players, r: { region: [sum, peak] },
+//   m: { mode or mod id: [sum of players, peak, samples it was running in, sum of sectors] } }.
+// Averages: total = sum / n; a mode or mod = sum / samples it was running in (so rotating mods are
+// not diluted by the hours they were unavailable).
 async function loadDaily() {
   const res = await fetch(`${SITE}daily.json?_=${Date.now()}`);
   if (res.status === 404) return {};
@@ -36,7 +39,7 @@ async function loadDaily() {
 
 // "Concurrent players" = everyone online, custom games included. Uses the per-region total from
 // simstatus.json (current_players) and falls back to summing the sectors if it is missing.
-function addDailySample(days, now, zones, servers) {
+function addDailySample(days, now, zones, servers, modes) {
   const day = new Date(now * 1000).toISOString().slice(0, 10);
   const per = {};
   let total = 0;
@@ -51,6 +54,11 @@ function addDailySample(days, now, zones, servers) {
   for (const [loc, v] of Object.entries(per)) {
     const r = d.r[loc] || (d.r[loc] = [0, 0]);
     r[0] += v; r[1] = Math.max(r[1], v);
+  }
+  d.m = d.m || {};
+  for (const [key, [players, sectors]] of Object.entries(modes || {})) {
+    const e = d.m[key] || (d.m[key] = [0, 0, 0, 0]);
+    e[0] += players; e[1] = Math.max(e[1], players); e[2]++; e[3] += sectors;
   }
   return total;
 }
@@ -100,7 +108,7 @@ function makeSnapshot(zones, servers, now, rotation) {
   return snap;
 }
 
-(async () => {
+async function main() {
   const zones = await loadZones();
   const servers = flatten(zones);
   const now = Math.floor(Date.now() / 1000);
@@ -130,8 +138,9 @@ function makeSnapshot(zones, servers, now, rotation) {
   if (info) cleanOldSnapshots(snaps, info);
   const last = snaps[snaps.length - 1];
   if (!last || now - last.t >= MIN_GAP) {
-    snaps.push(makeSnapshot(zones, servers, now, rotation));
-    const total = addDailySample(days, now, zones, servers);   // same spacing rule, so rapid rebuilds do not skew the average
+    const snap = makeSnapshot(zones, servers, now, rotation);
+    snaps.push(snap);
+    const total = addDailySample(days, now, zones, servers, snap.m);   // same spacing rule, so rapid rebuilds do not skew the average
     const fromField = zones.every(z => Number.isFinite(z.current_players));
     console.log(`Concurrent players: ${total} via ${fromField ? 'current_players' : 'sector sum (current_players missing)'}, ${Object.keys(days).length} day(s) recorded`);
   }
@@ -150,5 +159,9 @@ function makeSnapshot(zones, servers, now, rotation) {
   fs.writeFileSync('dist/index.html', html);
   fs.copyFileSync('style.css', 'dist/style.css');
   fs.cpSync('images', 'dist/images', { recursive: true }); // every image in images/ is published
+  fs.cpSync('vendor', 'dist/vendor', { recursive: true }); // Chart.js, served from this site
   console.log(`Wrote ${servers.length} sectors, ${snaps.length} snapshots`);
-})().catch(err => { console.error('Build failed:', err.message); process.exit(1); });
+}
+
+module.exports = { makeSnapshot, addDailySample, cleanOldSnapshots };
+if (require.main === module) main().catch(err => { console.error('Build failed:', err.message); process.exit(1); });

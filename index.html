@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Starblast Sector Index</title>
+<meta name="description" content="Unofficial live index of Starblast.io sectors with player history and long-term concurrent player trends.">
+<meta name="theme-color" content="#0f1114">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Starblast Sector Index">
+<meta property="og:description" content="Live sectors, player history and long-term trends for Starblast.io. Unofficial.">
+<meta property="og:image" content="https://4330cfheliochrome.github.io/starblast-sector-index/images/og.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="images/favicon.png" type="image/png" sizes="180x180">
 <link rel="apple-touch-icon" href="images/favicon.png">
@@ -17,34 +24,35 @@
   </div>
   <div class="strip" id="strip"></div>
 
-  <div class="tabs" id="tabs">
-    <button data-tab="servers" class="active">Sectors</button>
-    <button data-tab="stats">History</button>
-    <button data-tab="trend">Long-term</button>
-    <button data-tab="ping">Ping</button>
+  <div class="tabs" id="tabs" role="tablist" aria-label="Sections">
+    <button role="tab" id="tab-servers" aria-controls="servers" data-tab="servers" class="active">Sectors</button>
+    <button role="tab" id="tab-stats" aria-controls="stats" data-tab="stats">History</button>
+    <button role="tab" id="tab-trend" aria-controls="trend" data-tab="trend">Long-term</button>
+    <button role="tab" id="tab-ping" aria-controls="ping" data-tab="ping">Ping</button>
   </div>
 
-  <section id="servers" class="tab active">
+  <section id="servers" class="tab active" role="tabpanel" aria-labelledby="tab-servers">
     <div class="bar">
-      <div class="opts" id="regions"></div>
-      <input type="search" id="search" placeholder="filter name / mode / mod">
+      <div class="opts" id="regions" role="group" aria-label="Region"></div>
+      <input type="search" id="search" placeholder="filter name / mode / mod" aria-label="Filter sectors">
     </div>
     <div class="scroll"><table>
       <thead><tr>
-        <th data-k="location">Region</th><th data-k="name">Name</th><th data-k="mode">Mode</th>
-        <th data-k="players" class="r">Players</th><th data-k="time" class="r">Age</th><th></th>
+        <th scope="col" data-k="location">Region</th><th scope="col" data-k="name">Name</th><th scope="col" data-k="mode">Mode</th>
+        <th scope="col" data-k="players" class="r">Players</th><th scope="col" data-k="time" class="r">Age</th><th></th>
       </tr></thead>
       <tbody id="rows"></tbody>
     </table></div>
+    <p class="foot-note">Dimmed sectors are closed: they are not accepting players right now.</p>
   </section>
 
-  <section id="stats" class="tab">
+  <section id="stats" class="tab" role="tabpanel" aria-labelledby="tab-stats">
     <div class="bar">
-      <div class="opts" id="range">
+      <div class="opts" id="range" role="group" aria-label="History range">
         <button data-r="86400" class="active">24h</button><button data-r="259200">3d</button>
         <button data-r="604800">7d</button><button data-r="1209600">14d</button>
       </div>
-      <div class="opts" id="view" title="Which sectors the two charts below count">
+      <div class="opts" id="view" role="group" aria-label="Which sectors the charts count" title="Which sectors the two charts below count">
         <button data-v="base" class="active">Base modes</button><button data-v="mod">Modding</button><button data-v="all">All</button>
       </div>
       <span class="dim" id="histMeta"></span>
@@ -65,11 +73,14 @@
       <div class="chart"><canvas id="chMode"></canvas></div></div>
   </section>
 
-  <section id="trend" class="tab">
+  <section id="trend" class="tab" role="tabpanel" aria-labelledby="tab-trend">
     <div class="bar">
-      <div class="opts" id="trRange">
+      <div class="opts" id="trRange" role="group" aria-label="Long-term range">
         <button data-d="30">30d</button><button data-d="90" class="active">90d</button>
         <button data-d="365">1y</button><button data-d="0">All</button>
+      </div>
+      <div class="opts" role="group" aria-label="Download data">
+        <button id="dlTotals" type="button">CSV: daily totals</button><button id="dlModes" type="button">CSV: modes</button>
       </div>
       <span class="dim" id="trMeta"></span>
     </div>
@@ -79,9 +90,18 @@
       <div class="chart"><canvas id="chDaily"></canvas></div></div>
     <div class="block"><h2>By region</h2><p>Daily average per region.</p>
       <div class="chart"><canvas id="chDailyRegion"></canvas></div></div>
+    <div class="block"><h2>Mode / mod popularity</h2>
+      <p>Average players while the mode or mod was running, over the selected range, so rotating mods are not
+      diluted by the days they were unavailable. Custom games are excluded. Select a row to chart it.</p>
+      <div class="scroll"><table style="min-width:520px">
+        <thead><tr><th scope="col">Mode / mod</th><th scope="col" class="r">Avg players</th><th scope="col" class="r">Peak</th><th scope="col" class="r">Avg sectors</th><th scope="col" class="r">Days seen</th></tr></thead>
+        <tbody id="trModeRows"></tbody>
+      </table></div></div>
+    <div class="block"><h2 id="trModeTitle">Selected mode</h2><p>Daily average while running. Gaps mean it did not run that day.</p>
+      <div class="chart"><canvas id="chDailyMode"></canvas></div></div>
   </section>
 
-  <section id="ping" class="tab">
+  <section id="ping" class="tab" role="tabpanel" aria-labelledby="tab-ping">
     <div class="bar"><div class="opts"><button id="pingBtn" class="active">Measure</button></div></div>
     <p class="note">Time for your browser to open a connection to each game server, TLS setup included.
       Use it to compare regions, not as an exact ping. Runs only when you press the button.</p>
@@ -97,7 +117,7 @@
   </footer>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="vendor/chart.umd.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -115,16 +135,68 @@ const modName = id => MODS[id] || MODES[id] || id; // unmapped ids fall back to 
 let servers = [], zones = [], key = 'players', dir = -1, region = '', query = '';
 let daily = {}, trDays = 90;
 let history = [], charts = {}, selMode = null, range = 86400, activeTab = 'servers', view = 'base';
+let trMode = null;
+
+/* remember the last selections (per browser; silently skipped if storage is unavailable) */
+const STORE = 'sector-index:v1';
+const pick = (v, allowed, fallback) => allowed.includes(v) ? v : fallback;
+function saveState() {
+  try { localStorage.setItem(STORE, JSON.stringify({ activeTab, region, key, dir, range, view, selMode, trDays, trMode })); } catch (e) {}
+}
+function loadState() {
+  let s = {};
+  try { s = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch (e) {}
+  activeTab = pick(s.activeTab, ['servers', 'stats', 'trend', 'ping'], 'servers');
+  region = typeof s.region === 'string' ? s.region : '';
+  key = pick(s.key, ['location', 'name', 'mode', 'players', 'time'], 'players');
+  dir = pick(s.dir, [1, -1], -1);
+  range = pick(s.range, [86400, 259200, 604800, 1209600], 86400);
+  view = pick(s.view, ['base', 'mod', 'all'], 'base');
+  trDays = pick(s.trDays, [30, 90, 365, 0], 90);
+  selMode = typeof s.selMode === 'string' ? s.selMode : null;
+  trMode = typeof s.trMode === 'string' ? s.trMode : null;
+}
+// Mark exactly one button of a group as active (class for styling, aria-pressed for screen readers).
+function markActive(container, attr, value) {
+  container.querySelectorAll('button').forEach(b => {
+    const on = String(b.dataset[attr]) === String(value);
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+function showTab(name) {
+  activeTab = name;
+  document.querySelectorAll('#tabs button').forEach(b => {
+    const on = b.dataset.tab === name;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+    b.tabIndex = on ? 0 : -1;
+  });
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.id === name));
+}
+function syncControls() {
+  showTab(activeTab);
+  markActive($('range'), 'r', range);
+  markActive($('view'), 'v', view);
+  markActive($('trRange'), 'd', trDays);
+}
 if (window.Chart) { Chart.defaults.font.family = getComputedStyle(document.body).fontFamily; Chart.defaults.font.size = 12; Chart.defaults.color = '#8a919d'; }
 
 /* tabs */
 $('tabs').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
-  activeTab = b.dataset.tab;
-  document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('active', x === b));
-  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.id === activeTab));
+  showTab(b.dataset.tab);
+  saveState();
   if (activeTab === 'stats') renderStats();
   if (activeTab === 'trend') renderTrend();
+};
+// arrow keys move between tabs
+$('tabs').onkeydown = e => {
+  if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+  const tabs = [...document.querySelectorAll('#tabs button')];
+  const i = tabs.findIndex(t => t.dataset.tab === activeTab);
+  const next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+  next.click(); next.focus();
 };
 
 /* readout strip */
@@ -142,9 +214,9 @@ function renderStrip() {
 /* sectors */
 function renderRegions() {
   const regs = ['', ...new Set(servers.map(s => s.location))];
-  $('regions').innerHTML = regs.map(r => `<button data-r="${esc(r)}" class="${r === region ? 'active' : ''}">${r ? esc(r) : 'All'}</button>`).join('');
+  $('regions').innerHTML = regs.map(r => `<button data-r="${esc(r)}" class="${r === region ? 'active' : ''}" aria-pressed="${r === region}">${r ? esc(r) : 'All'}</button>`).join('');
 }
-$('regions').onclick = e => { const b = e.target.closest('button'); if (!b) return; region = b.dataset.r; renderRegions(); render(); };
+$('regions').onclick = e => { const b = e.target.closest('button'); if (!b) return; region = b.dataset.r; saveState(); renderRegions(); render(); };
 $('search').oninput = e => { query = e.target.value.trim().toLowerCase(); render(); };
 
 function render() {
@@ -154,26 +226,29 @@ function render() {
     .sort((a, b) => (a[key] > b[key] ? 1 : a[key] < b[key] ? -1 : 0) * dir);
   document.querySelectorAll('th[data-k]').forEach(th => {
     th.classList.toggle('on', th.dataset.k === key);
+    th.setAttribute('aria-sort', th.dataset.k === key ? (dir > 0 ? 'ascending' : 'descending') : 'none');
     th.dataset.arrow = th.dataset.k === key ? (dir > 0 ? ' ▲' : ' ▼') : '';
     th.textContent = th.textContent.replace(/ [▲▼]$/, '') + th.dataset.arrow;
   });
-  $('rows').innerHTML = list.length ? list.map(s => `<tr>
+  $('rows').innerHTML = list.length ? list.map(s => `<tr class="${s.open === false ? 'closed' : ''}">
     <td class="dim">${esc(s.location)}</td>
     <td>${esc(s.name)}${s.unlisted ? ' <span class="dim">(custom)</span>' : ''}</td>
     <td><span class="tag">${esc(modName(s.mode))}</span>${s.modId ? ` <span class="tag mod">${esc(modName(s.modId))}</span>` : ''}</td>
     <td class="r">${s.players}<span class="meter"><i style="width:${Math.round(s.players / max * 100)}%"></i></span></td>
     <td class="r dim">${Math.floor(s.time / 60)}m</td>
-    <td><a href="${esc(s.link)}" target="_blank" rel="noopener">join →</a></td></tr>`).join('')
+    <td>${s.open === false ? '<span class="dim" title="Not open to join right now">closed</span>'
+      : `<a href="${esc(s.link)}" target="_blank" rel="noopener">join →</a>`}</td></tr>`).join('')
     : `<tr><td colspan="6" class="empty">No sectors match.</td></tr>`;
 }
 document.querySelectorAll('th[data-k]').forEach(th => th.onclick = () => {
-  const k = th.dataset.k; dir = k === key ? -dir : (k === 'players' || k === 'time' ? -1 : 1); key = k; render();
+  const k = th.dataset.k; dir = k === key ? -dir : (k === 'players' || k === 'time' ? -1 : 1); key = k; saveState(); render();
 });
 
 async function load() {
   try {
     const data = await (await fetch('data.json?_=' + Date.now())).json();
     servers = data.servers; zones = data.zones || [];
+    if (region && !servers.some(s => s.location === region)) region = '';   // a remembered region that no longer exists
     $('meta').classList.remove('off');
     $('meta').textContent = 'data from ' + new Date(data.updated).toLocaleString();
     renderStrip(); renderRegions(); render();
@@ -321,7 +396,7 @@ function renderStats() {
   if (!selMode || !agg[selMode]) selMode = rows[0] && rows[0].k;
   $('modeRows').innerHTML = rows.map(r => `<tr data-k="${esc(r.k)}" class="${r.k === selMode ? 'sel' : ''}">
     <td>${esc(modName(r.k))}</td><td class="r">${r.avg.toFixed(1)}</td><td class="r">${r.peak}</td><td class="r">${r.sec.toFixed(1)}</td></tr>`).join('');
-  $('modeRows').querySelectorAll('tr').forEach(tr => tr.onclick = () => { selMode = tr.dataset.k; renderStats(); });
+  $('modeRows').querySelectorAll('tr').forEach(tr => tr.onclick = () => { selMode = tr.dataset.k; saveState(); renderStats(); });
 
   $('modeTitle').textContent = modName(selMode);
   const mb = bucketize(snaps, size);
@@ -343,7 +418,8 @@ function renderTrend() {
   if (!use.length) {
     $('trMeta').textContent = 'no daily data yet';
     $('trStrip').innerHTML = '';
-    for (const id of ['chDaily', 'chDailyRegion']) if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+    for (const id of ['chDaily', 'chDailyRegion', 'chDailyMode']) if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+    $('trModeRows').innerHTML = '';
     return;
   }
   const n = use.reduce((a, k) => a + daily[k].n, 0);
@@ -367,24 +443,84 @@ function renderTrend() {
   const regions = [...new Set(use.flatMap(k => Object.keys(daily[k].r)))].sort();
   mkChart('chDailyRegion', { type: 'line', options: lineOpts(xs, 86400, true, opts), data: { datasets: regions.map((r, i) =>
     lineDs(r, PALETTE[i % 8], use.map(k => ({ x: dayX(k), y: daily[k].r[r] ? daily[k].r[r][0] / daily[k].n : null })))) } });
+
+  // Mode / mod popularity. A mode's average only counts the samples it was actually running in.
+  const agg = {};
+  for (const k of use) for (const [id, e] of Object.entries(daily[k].m || {})) {
+    const a = agg[id] || (agg[id] = { sum: 0, peak: 0, n: 0, sec: 0, days: 0 });
+    a.sum += e[0]; a.peak = Math.max(a.peak, e[1]); a.n += e[2]; a.sec += e[3]; a.days++;
+  }
+  const rows = Object.entries(agg).map(([id, a]) => ({ id, avg: a.sum / a.n, peak: a.peak, sec: a.sec / a.n, days: a.days }))
+    .sort((a, b) => b.avg - a.avg);
+  if (!rows.length) {
+    $('trModeRows').innerHTML = '<tr><td colspan="5" class="empty">No mode data in this range yet. It is collected from now on.</td></tr>';
+    if (charts.chDailyMode) { charts.chDailyMode.destroy(); delete charts.chDailyMode; }
+    $('trModeTitle').textContent = 'Selected mode';
+    return;
+  }
+  if (!trMode || !agg[trMode]) trMode = rows[0].id;
+  $('trModeRows').innerHTML = rows.map(r => `<tr data-k="${esc(r.id)}" class="${r.id === trMode ? 'sel' : ''}" tabindex="0">
+    <td>${esc(modName(r.id))}</td><td class="r">${r.avg.toFixed(1)}</td><td class="r">${r.peak}</td>
+    <td class="r">${r.sec.toFixed(1)}</td><td class="r">${r.days}</td></tr>`).join('');
+  $('trModeRows').querySelectorAll('tr').forEach(tr => {
+    const pickRow = () => { trMode = tr.dataset.k; saveState(); renderTrend(); };
+    tr.onclick = pickRow;
+    tr.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickRow(); } };
+  });
+  $('trModeTitle').textContent = modName(trMode);
+  mkChart('chDailyMode', { type: 'line', options: lineOpts(xs, 86400, false, opts), data: { datasets: [
+    // a mod that runs only every few days leaves isolated points, so draw the points as well as the line
+    { ...lineDs(modName(trMode), PALETTE[1], use.map(k => { const e = (daily[k].m || {})[trMode];
+        return { x: dayX(k), y: e && e[2] ? e[0] / e[2] : null }; }), true),
+      pointRadius: 2.5, pointBackgroundColor: PALETTE[1], pointBorderWidth: 0 }] } });
 }
+
+/* CSV downloads (all recorded days, not just the selected range) */
+const csvCell = v => { v = String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+function download(name, rows) {
+  const blob = new Blob([rows.map(r => r.map(csvCell).join(',')).join('\n') + '\n'], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+$('dlTotals').onclick = () => {
+  const keys = Object.keys(daily).sort();
+  if (!keys.length) return;
+  const regs = [...new Set(keys.flatMap(k => Object.keys(daily[k].r)))].sort();
+  download('sector-index-daily-totals.csv', [
+    ['date_utc', 'samples', 'avg_total', 'peak_total', 'min_total', ...regs.flatMap(r => [`${r}_avg`, `${r}_peak`])],
+    ...keys.map(k => { const d = daily[k];
+      return [k, d.n, (d.t[0] / d.n).toFixed(2), d.t[1], d.t[2],
+        ...regs.flatMap(r => d.r[r] ? [(d.r[r][0] / d.n).toFixed(2), d.r[r][1]] : ['', ''])]; })]);
+};
+$('dlModes').onclick = () => {
+  const keys = Object.keys(daily).sort();
+  const rows = [['date_utc', 'id', 'name', 'avg_players_while_running', 'peak_players', 'avg_sectors', 'samples_running']];
+  for (const k of keys) for (const [id, e] of Object.entries(daily[k].m || {}))
+    rows.push([k, id, modName(id), (e[0] / e[2]).toFixed(2), e[1], (e[3] / e[2]).toFixed(2), e[2]]);
+  if (rows.length > 1) download('sector-index-daily-modes.csv', rows);
+};
 $('trRange').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   trDays = +b.dataset.d;
-  document.querySelectorAll('#trRange button').forEach(x => x.classList.toggle('active', x === b));
+  markActive($('trRange'), 'd', trDays);
+  saveState();
   renderTrend();
 };
 
 $('view').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   view = b.dataset.v;
-  document.querySelectorAll('#view button').forEach(x => x.classList.toggle('active', x === b));
+  markActive($('view'), 'v', view);
+  saveState();
   renderStats();
 };
 $('range').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   range = +b.dataset.r;
-  document.querySelectorAll('#range button').forEach(x => x.classList.toggle('active', x === b));
+  markActive($('range'), 'r', range);
+  saveState();
   renderStats();
 };
 
@@ -420,6 +556,7 @@ $('pingBtn').onclick = async () => {
   btn.disabled = false; btn.textContent = 'Measure again';
 };
 
+loadState(); syncControls();
 load(); loadHistory(); loadDaily(); setInterval(load, 60000);
 </script>
 </body>

@@ -8,7 +8,8 @@ Static site on GitHub Pages, rebuilt automatically every 10 minutes. No server t
 ## Features
 
 - **Sectors** – every listed sector by region, with mode, mod name, players, age and a join link.
-  Filter by region, search by name / mode / mod, sort by any column.
+  Filter by region, search by name / mode / mod, sort by any column. Closed sectors (not accepting
+  players) are dimmed and have no join link.
 - **History** – kept for 14 days:
   - players per region over time and average players by hour of day, with a switch for
     *Base modes* / *Modding* / *All*. Modding mods rotate, so base modes are the default view
@@ -17,7 +18,11 @@ Static site on GitHub Pages, rebuilt automatically every 10 minutes. No server t
     while that mode or mod was actually running.
 - **Long-term** – a daily record kept indefinitely: average, peak and lowest number of players online
   (custom games included), with ranges of 30 days, 90 days, 1 year or all time, plus a per-region view.
+  A mode / mod popularity table (average and peak players while it was running, average sectors, days seen)
+  with a chart for the selected row, and CSV downloads of the whole record (daily totals, and modes).
   Data starts on the day the site first ran; nothing before that can be recovered.
+- Your last selections (tab, region, sort order, ranges, views, selected modes) are remembered in the
+  browser's local storage. Nothing is sent anywhere.
 - **Ping** – on demand, measures how long your browser takes to open a connection to each
   region's game server. Good for comparing regions, not an exact ping.
 
@@ -34,8 +39,8 @@ directly (cross-origin). So a GitHub Actions workflow does the fetching:
    commits. If the previous history cannot be fetched (anything except a 404), the build fails
    and the old site stays up, so history is never wiped by a transient error.
 4. It also carries over `daily.json`, a one-entry-per-day record (samples, total, peak, lowest, per region)
-   that grows by about 100 bytes a day, and adds the current sample to today's entry (UTC).
-5. `dist/` (`index.html`, `style.css`, `images/`, `data.json`, `history.json`, `daily.json`) is deployed to Pages.
+   that grows by a few hundred bytes a day (including per-mode and per-mod figures), and adds the current sample to today's entry (UTC).
+5. `dist/` (`index.html`, `style.css`, `images/`, `vendor/`, `data.json`, `history.json`, `daily.json`) is deployed to Pages.
 
 The page itself only reads `data.json`, `history.json` and `daily.json` from its own origin.
 
@@ -70,17 +75,21 @@ so as a fallback push any commit once every month or two.
 | --- | --- |
 | `index.html` | Page markup and script |
 | `style.css` | Styles |
-| `images/` | Images (favicon). Everything in this folder is published with the site |
+| `images/` | Favicon and link-preview image. Everything in this folder is published with the site |
+| `vendor/` | [Chart.js](https://www.chartjs.org) 4.4.1 (MIT), served from this site so there is no external dependency |
+| `test/` | Unit tests for the rotation logic and the build helpers (`node --test`) |
 | `build.js` | Builds `dist/` (data, history, static files) |
 | `rotation.js` | Works out the current modding mod from `modsinfo.json` |
 | `serverload.js` | Fetches and flattens the sector list. Also a small CLI: `node serverload.js` |
 | `.github/workflows/pages.yml` | Build and deploy workflow |
+| `.github/workflows/test.yml` | Runs the tests on every push and pull request |
 
 ## Run locally
 
 Needs Node 18+.
 
 ```bash
+node --test                 # run the tests
 node serverload.js          # print the current sector list in the terminal
 node build.js               # build dist/ (needs network access to starblast.io and the live site)
 cd dist && python3 -m http.server 8000
@@ -101,6 +110,8 @@ second `github-pages` artifact and fails again.
 
 ## Customizing
 
+- **Link preview** – `<meta property="og:image">` in `index.html` holds the absolute URL of
+  `images/og.png`. Update it if the repository or site address changes.
 - **Mod names** – the `MODS` table near the top of the script in `index.html` maps `mod_id` to a
   display name. Unknown ids are shown as-is, so a new mod appears right away and only needs a name added.
 - **History length / spacing** – `KEEP_SECONDS` and `MIN_GAP` in `build.js`.
