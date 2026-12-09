@@ -11,7 +11,8 @@ Static site on GitHub Pages, rebuilt automatically every 10 minutes. No server t
   Filter by region, search by name / mode / mod, sort by any column. Closed sectors (not accepting
   players) are hidden at once, and are not counted in the sector totals at the top; their players
   still count towards the player totals.
-- **History** – kept for 14 days:
+- **History** – kept for 14 days. The 24h view plots every snapshot as recorded (whole player counts);
+  longer ranges average snapshots into 30-minute to 2-hour points so they read as a trend:
   - players per region over time and average players by hour of day, with a switch for
     *All* (default) / *Base modes* / *Modding*. Modding mods rotate, so *Base modes* is the view to use
     when you want a trend that mod rotation cannot distort;

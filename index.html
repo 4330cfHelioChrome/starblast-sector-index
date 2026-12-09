@@ -281,7 +281,9 @@ async function loadHistory() {
 
 /* history */
 // ---- chart helpers ----
-const BUCKET = { 86400: 600, 259200: 1800, 604800: 3600, 1209600: 7200 }; // seconds averaged into one point
+// Seconds averaged into one point. 0 = no averaging: the 24h view plots every snapshot as it was recorded,
+// so its values are whole player counts. Longer ranges average snapshots so they read as a trend.
+const BUCKET = { 86400: 0, 259200: 1800, 604800: 3600, 1209600: 7200 };
 const crosshair = { id: 'crosshair', beforeDatasetsDraw(chart) {
   const act = chart.tooltip && chart.tooltip.getActiveElements();
   if (!act || !act.length) return;
@@ -345,7 +347,7 @@ const tickLabel = v => {
     : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
 };
 function lineOpts(buckets, size, showLegend = true, extra = {}) {
-  const min = buckets[0].t, max = buckets.length > 1 ? buckets[buckets.length - 1].t : min + size;
+  const min = buckets[0].t, max = buckets.length > 1 ? buckets[buckets.length - 1].t : min + (size || 600);
   return { responsive: true, maintainAspectRatio: false, animation: false, parsing: false,
     layout: { padding: { right: 8 } }, interaction: { mode: 'index', intersect: false },
     scales: { x: { type: 'linear', min, max, afterBuildTicks: timeTicks, grid: { display: false }, border: { color: GRID },
@@ -363,6 +365,7 @@ const lineDs = (label, color, data, area, dash) => ({ label, data, borderColor: 
 
 // Average snapshots into fixed time buckets so long ranges read as a trend, not noise.
 function bucketize(snaps, size) {
+  if (!size) return snaps.map(s => ({ t: s.t, list: [s] }));
   const groups = new Map();
   for (const s of snaps) { const k = Math.floor(s.t / size); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(s); }
   return [...groups.entries()].sort((a, b) => a[0] - b[0]).map(([k, list]) => ({ t: k * size + size / 2, list }));
@@ -390,7 +393,7 @@ function renderStats() {
   const snaps = history.filter(s => s.t >= now - range);
   $('histMeta').textContent = snaps.length ? `${snaps.length} snapshots` : 'no history yet — snapshots are added on each rebuild';
   if (!snaps.length || !window.Chart) return;
-  const size = BUCKET[range] || 3600;
+  const size = range in BUCKET ? BUCKET[range] : 3600;
   const regions = [...new Set(snaps.flatMap(s => Object.keys(s.r)))];
   $('viewNote').textContent = VIEW_NOTES[view];
   const usable = snaps.filter(s => regionVal(s, regions[0]) != null);
