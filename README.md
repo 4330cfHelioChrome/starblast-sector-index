@@ -84,7 +84,7 @@ so as a fallback push any commit once every month or two.
 | `index.html` | Page markup and script |
 | `style.css` | Styles |
 | `images/` | Favicon and link-preview image. Everything in this folder is published with the site |
-| `vendor/` | [Chart.js](https://www.chartjs.org) 4.4.1 (MIT), served from this site so there is no external dependency |
+| `vendor/` | [Chart.js](https://www.chartjs.org) 4.4.1 (MIT) and [IBM Plex Sans](https://github.com/IBM/plex) (SIL OFL, Latin subsets), served from this site so there is no external dependency |
 | `test/` | Unit tests for the rotation logic and the build helpers (`node --test`) |
 | `build.js` | Builds `dist/` (data, history, static files) |
 | `rotation.js` | Works out the current modding mod from `modsinfo.json` |

@@ -14,6 +14,8 @@
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="images/favicon.png" type="image/png" sizes="180x180">
 <link rel="apple-touch-icon" href="images/favicon.png">
+<link rel="preload" href="vendor/fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="vendor/fonts/ibm-plex-sans-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -663,6 +665,8 @@ $('pingBtn').onclick = async () => {
   btn.disabled = false; btn.textContent = 'Measure again';
 };
 
+// Canvas text uses the font available when it is drawn, so draw the charts again once IBM Plex Sans has loaded.
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => Object.values(charts).forEach(c => c.update('none')));
 loadState(); syncControls();
 load(); loadHistory(); loadDaily(); setInterval(load, 60000);
 </script>
