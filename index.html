@@ -810,6 +810,28 @@ $('pingBtn').onclick = async () => {
 
 // Canvas text uses the font available when it is drawn, so draw the charts again once IBM Plex Sans has loaded.
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => Object.values(charts).forEach(c => c.update('none')));
+/* Long descriptions sit behind an (i) button and stay closed until it is pressed. */
+const INFO_ICON = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.2v4"/><circle cx="8" cy="4.7" r=".4" fill="currentColor"/></svg>';
+function foldInfo(text, host, after) {
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.className = 'info'; btn.innerHTML = INFO_ICON;
+  btn.title = 'About this'; btn.setAttribute('aria-label', 'About this'); btn.setAttribute('aria-expanded', 'false');
+  text.hidden = true;
+  btn.onclick = () => { text.hidden = !text.hidden; btn.setAttribute('aria-expanded', String(!text.hidden)); btn.classList.toggle('on', !text.hidden); };
+  after.after(btn);
+  return btn;
+}
+document.querySelectorAll('.block').forEach((blk, i) => {
+  const h = blk.querySelector(':scope > h2'), p = blk.querySelector(':scope > p');
+  if (!h || !p) return;
+  const head = document.createElement('div'); head.className = 'head';
+  h.before(head); head.append(h);
+  const b = foldInfo(p, blk, h); head.append(b);
+  p.id = p.id || `info-${i}`; b.setAttribute('aria-controls', p.id);
+});
+const pingNote = document.querySelector('#ping .note');
+if (pingNote) { pingNote.id = 'pingNote'; const b = foldInfo(pingNote, null, document.querySelector('#ping .bar .opts')); b.setAttribute('aria-controls', 'pingNote'); }
+
 loadState(); syncControls();
 load(); loadHistory(); loadDaily(); setInterval(load, 60000);
 </script>

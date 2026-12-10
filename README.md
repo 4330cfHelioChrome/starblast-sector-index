@@ -51,6 +51,7 @@ comparing regions, not an exact ping.
 - Charts that split players by region are **stacked areas** (top to bottom: Asia, Europe, America, the same
   colour per region everywhere). The top edge is the total, so the vertical axis reads the total directly, and
   the tooltip lists each region plus the total.
+- Each section's explanation is folded behind an (i) button next to its heading and stays closed until pressed.
 - Every chart marks its highest and lowest point with a small dot and a tiny triangle (▲ / ▼); hover the point
   for the value. On stacked charts the marks follow the total. All charts share the same plot area.
 - Your last selections (tab, region, sort order, ranges, views, selected modes) are remembered in the browser's
