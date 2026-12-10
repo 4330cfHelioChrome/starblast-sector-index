@@ -117,6 +117,7 @@
 
   <section id="ping" class="tab" role="tabpanel" aria-labelledby="tab-ping">
     <div class="bar"><div class="opts"><button id="pingBtn" class="active">Measure</button></div></div>
+    <p class="note warn">Measured ping can differ from your actual in-game ping.</p>
     <p class="note">Round-trip time from your browser to each game server, measured with the WebSocket closing handshake (one round trip). If a server does not answer it, the value is estimated from the connection setup time divided by three and marked est.
       Use it to compare regions, not as an exact ping. Runs only when you press the button.</p>
     <div class="scroll"><table class="narrow"><thead><tr><th>Region</th><th>Address</th><th class="r">Best</th></tr></thead>
@@ -829,7 +830,7 @@ document.querySelectorAll('.block').forEach((blk, i) => {
   const b = foldInfo(p, blk, h); head.append(b);
   p.id = p.id || `info-${i}`; b.setAttribute('aria-controls', p.id);
 });
-const pingNote = document.querySelector('#ping .note');
+const pingNote = document.querySelector('#ping .note:not(.warn)');
 if (pingNote) { pingNote.id = 'pingNote'; const b = foldInfo(pingNote, null, document.querySelector('#ping .bar .opts')); b.setAttribute('aria-controls', 'pingNote'); }
 
 loadState(); syncControls();

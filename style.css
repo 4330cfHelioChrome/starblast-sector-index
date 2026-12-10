@@ -273,3 +273,6 @@ table.narrow { min-width: 460px; }
 #ping .bar .info { margin-left: 8px; }
 @media (max-width: 640px) { .info { width: 32px; height: 32px; } }
 #ping .bar { justify-content: flex-start; }
+
+/* short caution that stays visible next to the folded explanation */
+.note.warn { margin: 0 0 10px; }
