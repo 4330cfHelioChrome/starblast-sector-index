@@ -151,6 +151,9 @@ const MODS = {
 };
 // Base game modes (not modding) and their display names.
 const MODES = { team: 'Team Mode', survival: 'Survival Mode', invasion: 'Invasion', deathmatch: 'Deathmatch', modding: 'Modding' };
+// Base modes are always running: a sample without them means nobody was in them, so that counts as 0 (a mod that
+// was not running at all is different: it stays a gap).
+const BASE = new Set(['team', 'survival', 'deathmatch', 'invasion']);
 const modName = id => MODS[id] || MODES[id] || id; // unmapped ids fall back to the raw id
 let hideClosed = false, servers = [], zones = [], rotation = null, key = 'players', dir = -1, region = '', query = '';
 let daily = {}, trDays = 90;
@@ -588,6 +591,7 @@ function renderStats() {
   snaps.forEach(s => { for (const k of Object.keys(s.m)) {
     const a = agg[k] || (agg[k] = { sum: 0, sec: 0, peak: 0, n: 0 });
     a.sum += s.m[k][0]; a.sec += s.m[k][1]; a.peak = Math.max(a.peak, s.m[k][0]); a.n++; } });
+  for (const k of Object.keys(agg)) if (BASE.has(k)) agg[k].n = snaps.length;   // snapshots without it count as 0
   const rows = Object.entries(agg).map(([k, a]) => ({ k, avg: a.sum / a.n, peak: a.peak, sec: a.sec / a.n }))
     .sort((a, b) => b.avg - a.avg);
   if (!selMode || !agg[selMode]) selMode = rows[0] && rows[0].k;
@@ -598,7 +602,7 @@ function renderStats() {
   $('modeTitle').textContent = modName(selMode);
   const mb = bucketize(snaps, size);
   mkChart('chMode', { type: 'line', options: lineOpts(mb, size, { extremes: { index: 0 } }), data: { datasets: [
-    lineDs(modName(selMode), C.violet, mb.map(b => ({ x: b.t, y: avg(b.list.map(s => s.m[selMode] ? s.m[selMode][0] : null)) })), true)] } });
+    lineDs(modName(selMode), C.violet, mb.map(b => ({ x: b.t, y: avg(b.list.map(s => s.m[selMode] ? s.m[selMode][0] : BASE.has(selMode) ? 0 : null)) })), true)] } });
 }
 /* long-term */
 async function loadDaily() {
@@ -664,8 +668,10 @@ function renderTrend() {
   const agg = {};
   for (const k of use) for (const [id, e] of Object.entries(daily[k].m || {})) {
     const a = agg[id] || (agg[id] = { sum: 0, peak: 0, n: 0, sec: 0, days: 0 });
-    a.sum += e[0]; a.peak = Math.max(a.peak, e[1]); a.n += e[2]; a.sec += e[3]; a.days++;
+    a.sum += e[0]; a.peak = Math.max(a.peak, e[1]); a.n += BASE.has(id) ? daily[k].n : e[2]; a.sec += e[3]; a.days++;
   }
+  // a base mode is always running: days it is missing from count as 0 players over all of that day's samples
+  for (const [id, a] of Object.entries(agg)) if (BASE.has(id)) for (const k of use) if (!((daily[k].m || {})[id])) { a.n += daily[k].n; a.days++; }
   const rows = Object.entries(agg).map(([id, a]) => ({ id, avg: a.sum / a.n, peak: a.peak, sec: a.sec / a.n, days: a.days }))
     .sort((a, b) => b.avg - a.avg);
   if (!rows.length) {
@@ -687,7 +693,7 @@ function renderTrend() {
   mkChart('chDailyMode', { type: 'line', options: lineOpts(xs, 86400, { ...opts, extremes: { index: 0 } }), data: { datasets: [
     // a mod that runs only every few days leaves isolated points, so draw the points as well as the line
     { ...lineDs(modName(trMode), C.violet, use.map(k => { const e = (daily[k].m || {})[trMode];
-        return { x: dayX(k), y: e && e[2] ? e[0] / e[2] : null }; }), true),
+        return { x: dayX(k), y: BASE.has(trMode) ? (e && daily[k].n ? e[0] / daily[k].n : 0) : e && e[2] ? e[0] / e[2] : null }; }), true),
       pointRadius: 2.5, pointBackgroundColor: C.violet, pointBorderWidth: 0 }] } });
 }
 

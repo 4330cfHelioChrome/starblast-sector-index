@@ -36,7 +36,8 @@ trends. A static site on GitHub Pages, rebuilt automatically every 10 minutes. N
   inside the listed sectors, for 30 days, 90 days, 1 year or all time, plus a per-region view.
 - A **by day of week** chart: average players per weekday (UTC) over the selected range, stacked by region.
 - A mode / mod popularity table (average and peak players while running, average sectors, days seen) with a
-  chart for the selected row.
+  chart for the selected row. Team, survival, deathmatch and invasion are always running, so a sample or day where
+  they have no players counts as 0 instead of a gap; rotating mods stay gaps when they were not running.
 - CSV downloads of the whole record (daily totals, and modes).
 - Data starts on the day the site first ran; nothing before that can be recovered.
 
