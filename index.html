@@ -101,6 +101,9 @@
       <div class="chart"><canvas id="chDaily"></canvas></div></div>
     <div class="block"><h2>By region</h2><p>Daily average per region, stacked: the top edge is the total.</p>
       <div class="chart"><canvas id="chDailyRegion"></canvas></div></div>
+    <div class="block"><h2>By day of week</h2><p>Average players for each weekday over the selected range, stacked by region. Days are UTC, so a
+      weekday starts at 00:00 UTC.</p>
+      <div class="chart"><canvas id="chWeekday"></canvas></div></div>
     <div class="block"><h2>Mode / mod popularity</h2>
       <p>Average players while the mode or mod was running, over the selected range, so rotating mods are not
       diluted by the days they were unavailable. Custom games are excluded. Select a row to chart it.</p>
@@ -605,7 +608,7 @@ function renderTrend() {
   if (!use.length) {
     $('trMeta').textContent = 'no daily data yet';
     $('trStrip').innerHTML = '';
-    for (const id of ['chDaily', 'chDailyRegion', 'chDailyMode']) if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+    for (const id of ['chDaily', 'chDailyRegion', 'chWeekday', 'chDailyMode']) if (charts[id]) { charts[id].destroy(); delete charts[id]; }
     $('trModeRows').innerHTML = '';
     return;
   }
@@ -635,6 +638,20 @@ function renderTrend() {
   const regions = stackOrder([...new Set(use.flatMap(k => Object.keys(daily[k].r)))]);
   mkChart('chDailyRegion', { type: 'line', options: lineOpts(xs, 86400, { ...opts, stacked: true, footer: totalFooter, extremes: { stacked: true } }), data: { datasets: regions.map((r, i) =>
     stackedDs(r, regionColor(r, i), use.map(k => ({ x: dayX(k), y: daily[k].r[r] ? daily[k].r[r][0] / daily[k].n : null })), i)) } });
+
+  // Day of week: for each weekday, the mean of the daily averages of the days that fell on it.
+  const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], wd = k => (new Date(k + 'T00:00:00Z').getUTCDay() + 6) % 7;
+  const byDay = Object.fromEntries(regions.map(r => [r, DAYS.map(() => [0, 0])]));
+  for (const k of use) for (const r of regions) { const e = daily[k].r[r]; if (!e || !daily[k].n) continue; const c = byDay[r][wd(k)]; c[0] += e[0] / daily[k].n; c[1]++; }
+  // bars, not a line: weekdays are separate categories, so nothing should be drawn between them
+  mkChart('chWeekday', { type: 'bar', data: { labels: DAYS, datasets: regions.map((r, i) => ({ label: r, backgroundColor: regionColor(r, i) + 'b0', hoverBackgroundColor: regionColor(r, i) + 'b0', borderColor: regionColor(r, i),   // borderColor feeds the legend and tooltip swatches
+      borderWidth: 0, borderRadius: 0, maxBarThickness: 56, data: byDay[r].map(([sum, c]) => c ? sum / c : null) })) },
+    options: { responsive: true, maintainAspectRatio: false, animation: false, layout: { padding: 0 },
+      interaction: { mode: 'index', intersect: false },
+      scales: { x: { stacked: true, grid: { display: false }, border: { color: GRID }, afterFit: fixX, ticks: { color: TXT, padding: 8, maxRotation: 0, autoSkip: false } },
+        y: { ...yScale(), stacked: true } },
+      plugins: { legend: stackedLegend, tooltip: { ...tooltip(i => i[0].label, i => ` ${i.dataset.label}   ${fmt1(i.parsed.y)}`, totalFooter, true), usePointStyle: false },
+        extremes: { enabled: false } } } });
 
   // Mode / mod popularity. A mode's average only counts the samples it was actually running in.
   const agg = {};
