@@ -176,7 +176,7 @@ async function main() {
   fs.writeFileSync('dist/data.json', JSON.stringify({
     updated: new Date().toISOString(),
     zones: zones.map(z => ({ location: z.location, address: z.address, current_players: Number.isFinite(z.current_players) ? z.current_players : null })),
-    rotation: rotation && { current: rotation.current, next: rotation.next, featured: rotation.featured },
+    rotation: rotation && { current: rotation.current, next: rotation.next, featured: rotation.featured, until: Date.now() + rotation.untilNextMs },
     servers,
   }));
   fs.writeFileSync('dist/history.json', JSON.stringify({ v: 1, snaps }));
