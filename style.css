@@ -260,3 +260,5 @@ table.narrow { min-width: 460px; }
 
 /* on/off filter next to the region buttons */
 .opts button.toggle { margin-left: 10px; }
+/* phones: the toggle wraps onto its own row, so line it up with the region buttons */
+@media (max-width: 470px) { .opts button.toggle { margin-left: 0; } }
