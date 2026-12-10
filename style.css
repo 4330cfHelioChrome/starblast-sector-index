@@ -257,3 +257,6 @@ table.narrow { min-width: 460px; }
 
 /* closed sector that still has players: shown, but not joinable */
 .join.off { opacity: .3; cursor: not-allowed; pointer-events: none; }
+
+/* on/off filter next to the region buttons */
+.opts button.toggle { margin-left: 10px; }
