@@ -99,7 +99,7 @@
     <div class="block"><h2>Concurrent players</h2>
       <p>Everyone online (server total) and the average inside listed sectors, the figure History uses. Days are UTC.</p>
       <div class="chart"><canvas id="chDaily"></canvas></div></div>
-    <div class="block"><h2>By region</h2><p>Daily average per region, stacked: the top edge is the total.</p>
+    <div class="block"><h2>By region</h2><p>Daily average per region, stacked: the top edge is the total. Days whose regions do not add up to the total (recorded before a fix on 12/9) are left blank.</p>
       <div class="chart"><canvas id="chDailyRegion"></canvas></div></div>
     <div class="block"><h2>By day of week</h2><p>Average players for each weekday over the selected range, stacked by region. Days are UTC, so a
       weekday starts at 00:00 UTC.</p>
@@ -609,6 +609,9 @@ async function loadDaily() {
   try { daily = (await (await fetch('daily.json?_=' + Date.now())).json()).days || {}; } catch (e) { daily = {}; }
   if (activeTab === 'trend') renderTrend();
 }
+// Days recorded before 4738867 stored only one zone per region, so their regions do not add up to the day's total.
+// Those region values are wrong and cannot be repaired: leave them out (a gap) instead of drawing them.
+const regionsOk = d => { const sum = Object.values(d.r).reduce((a, x) => a + x[0], 0); return Math.abs(sum - d.t[0]) <= d.t[0] * 0.01; };
 const dayX = k => Date.parse(k + 'T12:00:00Z') / 1000; // plot each UTC day at its midday
 function renderTrend() {
   if (!window.Chart) return;
@@ -648,12 +651,12 @@ function renderTrend() {
     lineDs('In sectors (avg)', C.slate, use.map(k => { const l = daily[k].l; return { x: dayX(k), y: l && l[3] ? l[0] / l[3] : null }; }))] } });
   const regions = stackOrder([...new Set(use.flatMap(k => Object.keys(daily[k].r)))]);
   mkChart('chDailyRegion', { type: 'line', options: lineOpts(xs, 86400, { ...opts, stacked: true, footer: totalFooter, extremes: { stacked: true } }), data: { datasets: regions.map((r, i) =>
-    stackedDs(r, regionColor(r, i), use.map(k => ({ x: dayX(k), y: daily[k].r[r] ? daily[k].r[r][0] / daily[k].n : null })), i)) } });
+    stackedDs(r, regionColor(r, i), use.map(k => ({ x: dayX(k), y: daily[k].r[r] && regionsOk(daily[k]) ? daily[k].r[r][0] / daily[k].n : null })), i)) } });
 
   // Day of week: for each weekday, the mean of the daily averages of the days that fell on it.
   const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], wd = k => (new Date(k + 'T00:00:00Z').getUTCDay() + 6) % 7;
   const byDay = Object.fromEntries(regions.map(r => [r, DAYS.map(() => [0, 0])]));
-  for (const k of use) for (const r of regions) { const e = daily[k].r[r]; if (!e || !daily[k].n) continue; const c = byDay[r][wd(k)]; c[0] += e[0] / daily[k].n; c[1]++; }
+  for (const k of use) for (const r of regions) { const e = daily[k].r[r]; if (!e || !daily[k].n || !regionsOk(daily[k])) continue; const c = byDay[r][wd(k)]; c[0] += e[0] / daily[k].n; c[1]++; }
   // bars, not a line: weekdays are separate categories, so nothing should be drawn between them
   mkChart('chWeekday', { type: 'bar', data: { labels: DAYS, datasets: regions.map((r, i) => ({ label: r, backgroundColor: regionColor(r, i) + 'b0', hoverBackgroundColor: regionColor(r, i) + 'b0', borderColor: regionColor(r, i),   // borderColor feeds the legend and tooltip swatches
       borderWidth: 0, borderRadius: 0, maxBarThickness: 56, data: byDay[r].map(([sum, c]) => c ? sum / c : null) })) },
@@ -715,7 +718,7 @@ $('dlTotals').onclick = () => {
     ...keys.map(k => { const d = daily[k];
       const l = d.l && d.l[3] ? [(d.l[0] / d.l[3]).toFixed(2), d.l[1], d.l[2]] : ['', '', ''];
       return [k, d.n, (d.t[0] / d.n).toFixed(2), d.t[1], d.t[2], ...l,
-        ...regs.flatMap(r => d.r[r] ? [(d.r[r][0] / d.n).toFixed(2), d.r[r][1]] : ['', ''])]; })]);
+        ...regs.flatMap(r => d.r[r] && regionsOk(d) ? [(d.r[r][0] / d.n).toFixed(2), d.r[r][1]] : ['', ''])]; })]);
 };
 $('dlModes').onclick = () => {
   const keys = Object.keys(daily).sort();
