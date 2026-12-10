@@ -225,9 +225,11 @@ const COPY_ICON = ICON('<rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><pa
 const CHECK_ICON = ICON('<path d="M3.5 8.5l3 3 6-7"/>');
 const ARROW = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>';
 const isOpen = s => s.open !== false;   // a missing flag counts as open
+// A closed sector is only worth listing while players are still inside it; empty closed ones stay hidden.
+const isShown = s => isOpen(s) || s.players > 0;
 function renderStrip() {
   const listed = servers.filter(s => !s.unlisted);
-  const shown = listed.filter(isOpen);       // closed sectors are not shown anywhere on the Sectors tab
+  const shown = listed.filter(isShown);      // open sectors, plus closed ones that still have players
   const sum = list => list.reduce((a, s) => a + s.players, 0);
   const inSectors = sum(listed);                              // closed sectors are hidden, but their players are still counted
   // The server reports its own total (current_players) per zone entry; a region can have several. It is larger than
@@ -250,7 +252,7 @@ function renderStrip() {
       // a region has several zone entries (separate servers), so add them all up
       return zs.length && zs.every(z => Number.isFinite(z.current_players))
         ? cell(r, zs.reduce((a, z) => a + z.current_players, 0), `${sum(own)} in sectors`)
-        : cell(r, sum(own), `${own.filter(isOpen).length} sectors`); }).join('');
+        : cell(r, sum(own), `${own.filter(isShown).length} sectors`); }).join('');
 }
 
 /* sectors */
@@ -262,7 +264,7 @@ $('regions').onclick = e => { const b = e.target.closest('button'); if (!b) retu
 $('search').oninput = e => { query = e.target.value.trim().toLowerCase(); render(); };
 
 function render() {
-  const open = servers.filter(isOpen);
+  const open = servers.filter(isShown);
   const max = Math.max(1, ...open.map(s => s.players));
   const list = open
     .filter(s => (!region || s.location === region) && (!query || `${s.name} ${s.mode} ${modName(s.mode)} ${s.modId || ''} ${s.modId ? modName(s.modId) : ''}`.toLowerCase().includes(query)))
@@ -277,13 +279,14 @@ function render() {
   });
   $('rows').innerHTML = list.length ? list.map(s => `<tr>
     <td class="c-region dim">${esc(s.location)}</td>
-    <td class="c-name">${esc(s.name)}${s.unlisted ? ' <span class="dim">(custom)</span>' : ''}</td>
+    <td class="c-name">${esc(s.name)}${s.unlisted ? ' <span class="dim">(custom)</span>' : ''}${isOpen(s) ? '' : ' <span class="dim">(closed)</span>'}</td>
     <td class="c-mode"><span class="tag">${esc(modName(s.mode))}</span>${s.modId ? ` <span class="tag mod">${esc(modName(s.modId))}</span>` : ''}</td>
     <td class="c-players r">${s.players}<span class="meter"><i style="width:${Math.round(s.players / max * 100)}%"></i></span></td>
     <td class="c-age r dim">${Math.floor(s.time / 60)}m</td>
     <td class="c-join"><div class="acts">
       <button type="button" class="copy" data-link="${esc(s.link)}" title="Copy link" aria-label="Copy link to ${esc(s.name)}">${COPY_ICON}</button>
-      <a class="join" href="${esc(s.link)}" target="_blank" rel="noopener" title="Join" aria-label="Join ${esc(s.name)}">${ARROW}</a>
+      ${isOpen(s) ? `<a class="join" href="${esc(s.link)}" target="_blank" rel="noopener" title="Join" aria-label="Join ${esc(s.name)}">${ARROW}</a>`
+        : `<span class="join off" title="Closed: cannot be joined" aria-hidden="true">${ARROW}</span>`}
     </div></td></tr>`).join('')
     : `<tr><td colspan="6" class="empty c-empty">No sectors match.</td></tr>`;
 }

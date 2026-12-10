@@ -254,3 +254,6 @@ table.narrow { min-width: 460px; }
 .spin { width: 12px; height: 12px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spin { animation-duration: 2.4s; } }
+
+/* closed sector that still has players: shown, but not joinable */
+.join.off { opacity: .3; cursor: not-allowed; pointer-events: none; }

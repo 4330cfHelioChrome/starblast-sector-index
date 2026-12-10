@@ -12,7 +12,7 @@ trends. A static site on GitHub Pages, rebuilt automatically every 10 minutes. N
 ### Sectors
 
 - A **Mod now** cell at the top shows the modding mod running right now, the next one and the time until it starts.
-- Every open sector by region: mode, mod name, players, age. Custom (unlisted) games are marked "(custom)".
+- Every open sector by region: mode, mod name, players, age. A closed sector is listed too while players are still inside it, marked "(closed)" and not joinable; empty closed sectors are hidden. Custom (unlisted) games are marked "(custom)".
 - Each row has a **copy link** button and a **join** arrow (opens `starblast.io/#<id>`).
 - Filter by region, search by name / mode / mod, sort by any column.
 - Closed sectors (not accepting players) are hidden at once and are not counted in the sector totals; their
