@@ -276,3 +276,10 @@ table.narrow { min-width: 460px; }
 
 /* short caution that stays visible next to the folded explanation */
 .note.warn { margin: 0 0 10px; }
+
+/* link to the sister site (the Starblast Ship Index) */
+.mastr { display: inline-flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; }
+.sitelink { color: var(--text); text-decoration: none; border: 1px solid var(--line2); padding: 4px 12px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+.sitelink:hover { border-color: var(--text); background: var(--panel); }
+.sitelink:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+@media (max-width: 640px) { .sitelink { padding: 8px 14px; } }
