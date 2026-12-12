@@ -276,3 +276,18 @@ table.narrow { min-width: 460px; }
 .sitelink:hover { border-color: var(--text); background: var(--panel); }
 .sitelink:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 @media (max-width: 640px) { .sitelink { padding: 8px 14px; } }
+
+/* header geometry shared with Ship Index and Ship Studio (same offsets on all three sites) */
+.wrap { padding: 28px 32px 60px; }
+.mast { align-items: baseline; padding-bottom: 14px; }
+.mast h1 { line-height: 1.5; letter-spacing: .14em; gap: 12px; }
+.logo { width: 30px; height: 30px; }
+footer { margin-top: 40px; }
+@media (max-width: 640px) {
+  .wrap { padding: 20px 14px 44px; }
+  .mast { gap: 12px; }
+  .mast h1 { font-size: 17px; letter-spacing: .1em; }
+  .logo { width: 24px; height: 24px; }
+  .sitelink { padding: 4px 12px; }
+}
+@media (max-width: 380px) { .mast h1 { font-size: 15px; } .logo { width: 22px; height: 22px; } }
