@@ -49,7 +49,7 @@ comparing regions, not an exact ping.
 ### Charts and page
 
 - Charts that split players by region are **stacked areas** (top to bottom: Asia, Europe, America, the same
-  colour per region everywhere). The top edge is the total, so the vertical axis reads the total directly, and
+  color per region everywhere). The top edge is the total, so the vertical axis reads the total directly, and
   the tooltip lists each region plus the total.
 - Each section's explanation is folded behind an (i) button next to its heading and stays closed until pressed.
 - Every chart marks its highest and lowest point with a small dot and a tiny triangle (▲ / ▼); hover the point
@@ -58,7 +58,7 @@ comparing regions, not an exact ping.
   local storage. Nothing is sent anywhere.
 - The layout uses the full window width on desktop. Up to 760 px wide the sector list turns into cards with a
   sort menu, and nothing overflows down to 320 px.
-- Keyboard friendly (arrow keys move between tabs, visible focus), labelled for screen readers.
+- Keyboard friendly (arrow keys move between tabs, visible focus), labeled for screen readers.
 
 ## How it works
 
@@ -141,7 +141,7 @@ bytes a day (about 2 MB after twenty years). It is capped at `KEEP_DAYS` (7300 d
 | File | Purpose |
 | --- | --- |
 | `index.html` | Page markup and script |
-| `style.css` | Styles, fonts (`@font-face`) and the chart colour palette |
+| `style.css` | Styles, fonts (`@font-face`) and the chart color palette |
 | `images/` | Favicon, logo and link-preview image. Everything in this folder is published with the site |
 | `vendor/` | [Chart.js](https://www.chartjs.org) 4.4.1 (MIT) and [IBM Plex Sans](https://github.com/IBM/plex) (SIL OFL, Latin subsets), served from this site so there is no external dependency |
 | `build.js` | Builds `dist/` (data, history, daily record, static files) |
@@ -179,7 +179,7 @@ second `github-pages` artifact and fails again.
 
 - **Link preview** – `<meta property="og:image">` in `index.html` holds the absolute URL of
   `images/og.png`. Update it if the repository or site address changes.
-- **Colours** – the chart palette (one colour per region, plus the total/series colours) is defined once in
+- **Colors** – the chart palette (one color per region, plus the total/series colors) is defined once in
   `style.css` under `:root` as `--c-*`; the charts read it at start-up. It is deliberately low in saturation.
 - **Font** – IBM Plex Sans, declared at the top of `style.css`; the files are in `vendor/fonts/`.
 - **Mod names** – the `MODS` table near the top of the script in `index.html` maps `mod_id` to a
