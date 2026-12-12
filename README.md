@@ -15,9 +15,8 @@ trends. A static site on GitHub Pages, rebuilt automatically every 10 minutes. N
 - A **Mod now** cell at the top shows the modding mod running right now, the next one and the time until it starts.
 - Every open sector by region: mode, mod name, players, age. A closed sector is listed too while players are still inside it, marked "(closed)" and not joinable; empty closed sectors are hidden. Custom (unlisted) games are marked "(custom)".
 - Each row has a **copy link** button and a **join** arrow (opens `starblast.io/#<id>`).
-- Filter by region, search by name / mode / mod, sort by any column. A **Hide closed** toggle leaves out closed sectors that still have players (remembered per browser).
-- Closed sectors (not accepting players) are hidden at once and are not counted in the sector totals; their
-  players still count towards the player totals.
+- Filter by region, search by name / mode / mod, sort by any column.
+- Closed sectors that are empty are left out; one that still has players is listed like any other sector.
 - The top of the page shows the players online (the server's own total) and how many of them are inside listed
   sectors, per region and in total.
 
