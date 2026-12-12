@@ -660,7 +660,7 @@ function renderTrend() {
   for (const k of use) for (const r of regions) { const e = daily[k].r[r]; if (!e || !daily[k].n || !regionsOk(daily[k])) continue; const c = byDay[r][wd(k)]; c[0] += e[0] / daily[k].n; c[1]++; }
   // bars, not a line: weekdays are separate categories, so nothing should be drawn between them
   mkChart('chWeekday', { type: 'bar', data: { labels: DAYS, datasets: regions.map((r, i) => ({ label: r, backgroundColor: regionColor(r, i) + 'b0', hoverBackgroundColor: regionColor(r, i) + 'b0', borderColor: regionColor(r, i),   // borderColor feeds the legend and tooltip swatches
-      borderWidth: 0, borderRadius: 0, maxBarThickness: 56, data: byDay[r].map(([sum, c]) => c ? sum / c : null) })) },
+      borderWidth: 0, borderRadius: 0, maxBarThickness: 170, categoryPercentage: .94, barPercentage: .96, data: byDay[r].map(([sum, c]) => c ? sum / c : null) })) },
     options: { responsive: true, maintainAspectRatio: false, animation: false, layout: { padding: 0 },
       interaction: { mode: 'index', intersect: false },
       scales: { x: { stacked: true, grid: { display: false }, border: { color: GRID }, afterFit: fixX, ticks: { color: TXT, padding: 8, maxRotation: 0, autoSkip: false } },
