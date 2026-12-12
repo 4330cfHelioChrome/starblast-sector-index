@@ -255,10 +255,6 @@ table.narrow { min-width: 460px; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spin { animation-duration: 2.4s; } }
 
-/* on/off filter next to the region buttons */
-.opts button.toggle { margin-left: 10px; }
-/* phones: the toggle wraps onto its own row, so line it up with the region buttons */
-@media (max-width: 470px) { .opts button.toggle { margin-left: 0; } }
 
 /* section heading with an (i) button that opens its description */
 .head { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; }
