@@ -156,7 +156,7 @@ const MODES = { team: 'Team Mode', survival: 'Survival Mode', invasion: 'Invasio
 // was not running at all is different: it stays a gap).
 const BASE = new Set(['team', 'survival', 'deathmatch', 'invasion']);
 const modName = id => MODS[id] || MODES[id] || id; // unmapped ids fall back to the raw id
-let hideClosed = false, servers = [], zones = [], rotation = null, key = 'players', dir = -1, region = '', query = '';
+let servers = [], zones = [], rotation = null, key = 'players', dir = -1, region = '', query = '';
 let daily = {}, trDays = 90;
 let history = [], charts = {}, selMode = null, range = 86400, activeTab = 'servers', view = 'all';
 let trMode = null;
@@ -165,7 +165,7 @@ let trMode = null;
 const STORE = 'sector-index:v1';
 const pick = (v, allowed, fallback) => allowed.includes(v) ? v : fallback;
 function saveState() {
-  try { localStorage.setItem(STORE, JSON.stringify({ activeTab, region, key, dir, range, view, selMode, trDays, trMode, hideClosed })); } catch (e) {}
+  try { localStorage.setItem(STORE, JSON.stringify({ activeTab, region, key, dir, range, view, selMode, trDays, trMode })); } catch (e) {}
 }
 function loadState() {
   let s = {};
@@ -179,7 +179,6 @@ function loadState() {
   trDays = pick(s.trDays, [30, 90, 365, 0], 90);
   selMode = typeof s.selMode === 'string' ? s.selMode : null;
   trMode = typeof s.trMode === 'string' ? s.trMode : null;
-  hideClosed = s.hideClosed === true;
 }
 // Mark exactly one button of a group as active (class for styling, aria-pressed for screen readers).
 function markActive(container, attr, value) {
@@ -263,16 +262,14 @@ function renderStrip() {
 /* sectors */
 function renderRegions() {
   const regs = ['', ...new Set(servers.map(s => s.location))];
-  $('regions').innerHTML = regs.map(r => `<button data-r="${esc(r)}" class="${r === region ? 'active' : ''}" aria-pressed="${r === region}">${r ? esc(r) : 'All'}</button>`).join('') +
-    `<button data-toggle="closed" class="toggle ${hideClosed ? 'active' : ''}" aria-pressed="${hideClosed}" title="Leave out closed sectors that still have players">Hide closed</button>`;
+  $('regions').innerHTML = regs.map(r => `<button data-r="${esc(r)}" class="${r === region ? 'active' : ''}" aria-pressed="${r === region}">${r ? esc(r) : 'All'}</button>`).join('');
 }
 $('regions').onclick = e => { const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.toggle) { hideClosed = !hideClosed; saveState(); renderRegions(); render(); return; }
   region = b.dataset.r; saveState(); renderRegions(); render(); };
 $('search').oninput = e => { query = e.target.value.trim().toLowerCase(); render(); };
 
 function render() {
-  const open = servers.filter(s => hideClosed ? isOpen(s) : isShown(s));
+  const open = servers.filter(isShown);
   const max = Math.max(1, ...open.map(s => s.players));
   const list = open
     .filter(s => (!region || s.location === region) && (!query || `${s.name} ${s.mode} ${modName(s.mode)} ${s.modId || ''} ${s.modId ? modName(s.modId) : ''}`.toLowerCase().includes(query)))
